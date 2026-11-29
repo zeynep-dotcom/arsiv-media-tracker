@@ -91,6 +91,10 @@ class AuthService {
   CollectionReference<Map<String, dynamic>> libraryOf(String uid) =>
       _firestore.collection('users').doc(uid).collection('library');
 
+  /// Kullanıcının koleksiyonları: users/{uid}/collections.
+  CollectionReference<Map<String, dynamic>> collectionsOf(String uid) =>
+      _firestore.collection('users').doc(uid).collection('collections');
+
   /// users/{uid} belgesindeki üyelik planı ("free" ya da "premium").
   Future<String> fetchPlan() async {
     final user = _auth.currentUser;
@@ -98,6 +102,10 @@ class AuthService {
     final doc = await _firestore.collection('users').doc(user.uid).get();
     return doc.data()?['plan'] as String? ?? 'free';
   }
+
+  /// Kullanıcı belgesi: users/{uid} (tür tercihleri burada tutulur).
+  DocumentReference<Map<String, dynamic>> userDoc(String uid) =>
+      _firestore.collection('users').doc(uid);
 
   AuthException _toAuthException(FirebaseException e) =>
       AuthException(messageFor(e.code), code: e.code);
