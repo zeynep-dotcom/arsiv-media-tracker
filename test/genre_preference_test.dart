@@ -101,14 +101,16 @@ void main() {
   });
 
   group('Keşfet önerisi', () {
-    late ContentService films, books, games;
+    late ContentService films, tv, books, games;
     setUp(() {
       films = AppServices.films;
+      tv = AppServices.tv;
       books = AppServices.books;
       games = AppServices.games;
     });
     tearDown(() {
       AppServices.films = films;
+      AppServices.tv = tv;
       AppServices.books = books;
       AppServices.games = games;
       UserPreferences.instance.stop();
@@ -152,7 +154,7 @@ void main() {
       tester,
     ) async {
       usePhoneScreen(tester);
-      const korku = ['Korku film', 'Korku kitap', 'Korku oyun'];
+      const korku = ['Korku film', 'Korku dizi', 'Korku kitap', 'Korku oyun'];
       for (final (i, type) in ContentType.values.indexed) {
         final service = _GenreFake(
           popular: [make('Komedi ${type.name}', 'Komedi', 9.5 - i / 10, type)],
@@ -161,6 +163,8 @@ void main() {
         switch (type) {
           case ContentType.film:
             AppServices.films = service;
+          case ContentType.tv:
+            AppServices.tv = service;
           case ContentType.book:
             AppServices.books = service;
           case ContentType.game:

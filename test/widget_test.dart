@@ -23,6 +23,7 @@ import 'package:arsiv_app/services/rawg_service.dart';
 import 'package:arsiv_app/services/sample_data.dart';
 import 'package:arsiv_app/services/tmdb_service.dart';
 import 'package:arsiv_app/widgets/film_extras_section.dart';
+import 'package:arsiv_app/widgets/tv_details_section.dart';
 
 /// Testlerde internete çıkmamak için sahte servis.
 class FakeService implements ContentService {
@@ -63,6 +64,7 @@ http.Response jsonResponse(Object body) =>
 void main() {
   setUp(() {
     AppServices.films = FakeService(SampleData.films);
+    AppServices.tv = FakeService(SampleData.tvSeries);
     AppServices.books = FakeService(SampleData.books);
     AppServices.games = FakeService(SampleData.games);
     LibraryStore.instance.stop();
@@ -699,6 +701,185 @@ void main() {
       expect(find.text('Nerede izlenir'), findsNothing);
       expect(find.text('Kaynak: JustWatch'), findsNothing);
       expect(find.text('Fragmanı izle'), findsNothing);
+    });
+
+    test('/3/search/tv?language=tr-TR ile dizi arar ve ContentType.tv döner',
+        () async {
+      final client = MockClient((request) async {
+        expect(request.url.path, '/3/search/tv');
+        expect(request.url.queryParameters['language'], 'tr-TR');
+        expect(request.url.queryParameters['query'], 'Breaking Bad');
+        return jsonResponse({
+          'results': [
+            {
+              'id': 1396,
+              'name': 'Breaking Bad',
+              'original_name': 'Breaking Bad',
+              'first_air_date': '2008-01-20',
+              'vote_average': 8.9,
+              'genre_ids': [18, 80],
+              'overview': 'Kimya öğretmeni Walter White hikâyesi.',
+              'poster_path': '/bb.jpg',
+              'backdrop_path': '/bb_bg.jpg',
+            },
+          ],
+        });
+      });
+
+      final service = TmdbService.tv(client: client, token: 'kisa_anahtar');
+      final results = await service.search('Breaking Bad');
+
+      final tv = results.single;
+      expect(tv.id, 'tmdb_tv_1396');
+      expect(tv.type, ContentType.tv);
+      expect(tv.type.unit, 'bölüm');
+      expect(tv.title, 'Breaking Bad');
+      expect(tv.year, 2008);
+      expect(tv.rating, 8.9);
+      expect(tv.genres, ['Dram', 'Suç']);
+      expect(tv.description, 'Kimya öğretmeni Walter White hikâyesi.');
+    });
+
+    test('/3/tv/{id} ile sezon sayısı, toplam bölüm sayısı (length), özet ve türleri getirir',
+        () async {
+      final client = MockClient((request) async {
+        expect(request.url.path, '/3/tv/1396');
+        expect(request.url.queryParameters['language'], 'tr-TR');
+        return jsonResponse({
+          'id': 1396,
+          'name': 'Breaking Bad',
+          'number_of_seasons': 5,
+          'number_of_episodes': 62,
+          'vote_average': 8.9,
+          'overview': 'Kanser teşhisi konulan bir kimya öğretmeni.',
+          'genres': [
+            {'id': 18, 'name': 'Dram'},
+            {'id': 80, 'name': 'Suç'},
+          ],
+          'created_by': [
+            {'name': 'Vince Gilligan'},
+          ],
+        });
+      });
+
+      const base = ContentItem(
+        id: 'tmdb_tv_1396',
+        type: ContentType.tv,
+        title: 'Breaking Bad',
+        year: 2008,
+        rating: 8.5,
+        genres: ['Dizi'],
+        description: 'Kısa açıklama',
+        meta: '',
+        artColors: [Color(0xFF000000), Color(0xFFFFFFFF)],
+      );
+
+      final detailed = await TmdbService.tv(client: client, token: 'kisa_anahtar')
+          .getDetails(base);
+
+      expect(detailed.meta, '5 sezon');
+      expect(detailed.length, 62);
+      expect(detailed.lengthLabel, '62 bölüm');
+      expect(detailed.progressLabel(12 / 24), '31 / 62 bölüm');
+      expect(detailed.copyWith(length: 24).progressLabel(0.5), '12 / 24 bölüm');
+      expect(detailed.description, 'Kanser teşhisi konulan bir kimya öğretmeni.');
+      expect(detailed.genres, ['Dram', 'Suç']);
+      expect(detailed.creator, 'Vince Gilligan');
+    });
+
+    test('/3/tv/{id}/watch/providers ile dizi TR platformlarını getirir',
+        () async {
+      final client = MockClient((request) async {
+        expect(request.url.path, '/3/tv/1396/watch/providers');
+        return jsonResponse({
+          'results': {
+            'TR': {
+              'flatrate': [
+                {
+                  'provider_id': 8,
+                  'provider_name': 'Netflix',
+                  'logo_path': '/netflix.jpg',
+                },
+              ],
+            },
+          },
+        });
+      });
+
+      const tv = ContentItem(
+        id: 'tmdb_tv_1396',
+        type: ContentType.tv,
+        title: 'Breaking Bad',
+        year: 2008,
+        rating: 8.9,
+        genres: ['Dram'],
+        description: 'Özet',
+        meta: '5 sezon',
+        length: 62,
+        artColors: [Color(0xFF000000), Color(0xFFFFFFFF)],
+      );
+
+      final providers = await TmdbService.tv(client: client, token: 'kisa_anahtar')
+          .getWatchProviders(tv);
+
+      expect(providers.single.name, 'Netflix');
+    });
+
+    testWidgets(
+        'TvDetailsSection sezon, bölüm, tür, özet, 12 / 24 bölüm ilerlemesi ve TR platformlarını gösterir',
+        (WidgetTester tester) async {
+      final client = MockClient((request) async {
+        if (request.url.path.endsWith('/watch/providers')) {
+          return jsonResponse({
+            'results': {
+              'TR': {
+                'flatrate': [
+                  {'provider_id': 8, 'provider_name': 'Netflix'},
+                ],
+              },
+            },
+          });
+        }
+        return jsonResponse({});
+      });
+
+      final service = TmdbService.tv(client: client, token: 'kisa_anahtar');
+      const tvItem = ContentItem(
+        id: 'tmdb_tv_99',
+        type: ContentType.tv,
+        title: 'Kuzey İstasyonu',
+        year: 2024,
+        rating: 8.5,
+        genres: ['Dram', 'Bilim kurgu'],
+        description: 'Buzulların altındaki araştırma istasyonu.',
+        meta: '3 sezon',
+        length: 24,
+        artColors: [Color(0xFF000000), Color(0xFFFFFFFF)],
+      );
+
+      LibraryStore.instance.add(tvItem);
+      LibraryStore.instance.setProgress(tvItem, 0.5);
+
+      await tester.pumpWidget(MaterialApp(
+        theme: AppTheme.dark(),
+        home: Scaffold(
+          body: TvDetailsSection(item: tvItem, service: service),
+        ),
+      ));
+      await tester.pumpAndSettle();
+
+      expect(find.text('3 sezon'), findsOneWidget);
+      expect(find.text('24 bölüm'), findsOneWidget);
+      expect(find.text('12 / 24 bölüm'), findsOneWidget);
+      expect(find.text('Dram'), findsOneWidget);
+      expect(find.text('Bilim kurgu'), findsOneWidget);
+      expect(
+        find.text('Buzulların altındaki araştırma istasyonu.'),
+        findsOneWidget,
+      );
+      expect(find.text('Nerede izlenir'), findsOneWidget);
+      expect(find.text('Kaynak: JustWatch'), findsOneWidget);
+      expect(find.text('Netflix'), findsOneWidget);
     });
   });
 

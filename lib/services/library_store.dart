@@ -107,8 +107,27 @@ class LibraryStore extends ChangeNotifier {
 
   bool contains(ContentItem item) => _entries.containsKey(item.id);
 
-  LibraryEntry _ensure(ContentItem item) =>
-      _entries.putIfAbsent(item.id, () => LibraryEntry(item: item));
+  LibraryEntry _ensure(ContentItem item) {
+    final existing = _entries[item.id];
+    if (existing != null) {
+      if ((existing.item.length == null && item.length != null) ||
+          (existing.item.meta.isEmpty && item.meta.isNotEmpty)) {
+        final updated = LibraryEntry(
+          item: item,
+          status: existing.status,
+          progress: existing.progress,
+          favorite: existing.favorite,
+          userRating: existing.userRating,
+          addedAt: existing.addedAt,
+          completedAt: existing.completedAt,
+        );
+        _entries[item.id] = updated;
+        return updated;
+      }
+      return existing;
+    }
+    return _entries[item.id] = LibraryEntry(item: item);
+  }
 
   void add(ContentItem item) {
     _save(_ensure(item));
@@ -186,8 +205,12 @@ class LibraryStore extends ChangeNotifier {
   }
 
   /// Kütüphanem sekmeleri: İzlenecek, Okunan, Oynanan, Favoriler.
-  List<LibraryEntry> watchList() =>
-      entries.where((e) => e.item.type == ContentType.film).toList();
+  List<LibraryEntry> watchList() => entries
+      .where(
+        (e) =>
+            e.item.type == ContentType.film || e.item.type == ContentType.tv,
+      )
+      .toList();
 
   List<LibraryEntry> readList() =>
       entries.where((e) => e.item.type == ContentType.book).toList();

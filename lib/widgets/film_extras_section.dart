@@ -146,38 +146,57 @@ class _FilmExtrasSectionState extends State<FilmExtrasSection> {
             ),
           if (_trailerUrl != null && _providers.isNotEmpty)
             const SizedBox(height: 16),
-          if (_providers.isNotEmpty) ...[
-            Row(
-              children: [
-                const Text(
-                  'Nerede izlenir',
-                  style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                const Spacer(),
-                Text(
-                  'Kaynak: JustWatch',
-                  style: TextStyle(
-                    fontSize: 11,
-                    color: AppColors.textSecondary.withValues(alpha: 0.85),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 10),
-            Wrap(
-              spacing: 10,
-              runSpacing: 10,
-              children: [
-                for (final provider in _providers)
-                  _ProviderTile(provider: provider),
-              ],
-            ),
-          ],
+          if (_providers.isNotEmpty)
+            WatchProvidersSection(providers: _providers),
         ],
       ),
+    );
+  }
+}
+
+/// Film ve dizi detay ekranlarında ortak kullanılan "Türkiye'de nerede izlenir"
+/// platform logoları bölümü (JustWatch kaynaklı).
+///
+/// [providers] boşsa hiçbir şey çizmez.
+class WatchProvidersSection extends StatelessWidget {
+  const WatchProvidersSection({super.key, required this.providers});
+
+  final List<WatchProvider> providers;
+
+  @override
+  Widget build(BuildContext context) {
+    if (providers.isEmpty) return const SizedBox.shrink();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            const Text(
+              'Nerede izlenir',
+              style: TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            const Spacer(),
+            Text(
+              'Kaynak: JustWatch',
+              style: TextStyle(
+                fontSize: 11,
+                color: AppColors.textSecondary.withValues(alpha: 0.85),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 10),
+        Wrap(
+          spacing: 10,
+          runSpacing: 10,
+          children: [
+            for (final provider in providers) _ProviderTile(provider: provider),
+          ],
+        ),
+      ],
     );
   }
 }

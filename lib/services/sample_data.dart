@@ -216,12 +216,46 @@ class SampleData {
     ),
   ];
 
-  static List<ContentItem> get all => [...films, ...books, ...games];
+  static const List<ContentItem> tvSeries = [
+    ContentItem(
+      id: 'tv1',
+      type: ContentType.tv,
+      title: 'Kuzey İstasyonu',
+      year: 2024,
+      rating: 8.5,
+      genres: ['Dram', 'Bilim kurgu'],
+      meta: '3 sezon',
+      description:
+          'Buzulların altındaki araştırma istasyonunda görev yapan ekip, '
+          'derinlerden gelen eski bir sinyalin sırrını çözmeye çalışır.',
+      creator: 'Selim Arslan',
+      length: 24,
+      artColors: [Color(0xFFF4B23E), Color(0xFF3E2408)],
+    ),
+    ContentItem(
+      id: 'tv2',
+      type: ContentType.tv,
+      title: 'Gece Vardiyası',
+      year: 2023,
+      rating: 7.9,
+      genres: ['Suç', 'Gizem'],
+      meta: '2 sezon',
+      description:
+          'Büyükşehirde gece devriyesine çıkan iki dedektif, yıllardır '
+          'kapatılmış dosyaların birbirine bağlı olduğunu keşfeder.',
+      creator: 'Deniz Kaya',
+      length: 16,
+      artColors: [Color(0xFF3CC8A8), Color(0xFF0E3A30)],
+    ),
+  ];
+
+  static List<ContentItem> get all => [...films, ...tvSeries, ...books, ...games];
 
   static ContentItem get featured => films.first;
 
   static List<ContentItem> byType(ContentType type) => switch (type) {
         ContentType.film => films,
+        ContentType.tv => tvSeries,
         ContentType.book => books,
         ContentType.game => games,
       };

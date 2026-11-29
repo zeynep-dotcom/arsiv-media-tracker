@@ -23,6 +23,7 @@ class AppColors {
 
   static Color forType(ContentType type) => switch (type) {
         ContentType.film => red,
+        ContentType.tv => orange,
         ContentType.book => book,
         ContentType.game => game,
       };
