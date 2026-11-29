@@ -201,17 +201,21 @@ class _EntryTile extends StatelessWidget {
     final item = entry.item;
     final pct = (entry.progress * 100).round();
     final verb = switch (item.type) {
-      ContentType.film => 'izlendi',
+      ContentType.film || ContentType.tv => 'izlendi',
       ContentType.book => 'okundu',
       ContentType.game => 'oynandı',
     };
     final detail = switch (entry.status) {
       LibraryStatus.planned => switch (item.type) {
-          ContentType.film => 'İzlenecek',
+          ContentType.film || ContentType.tv => 'İzlenecek',
           ContentType.book => 'Okunacak',
           ContentType.game => 'İstek listesi',
         },
-      LibraryStatus.inProgress => '%$pct $verb',
+      LibraryStatus.inProgress => item.type == ContentType.tv &&
+              item.length != null &&
+              item.length! > 0
+          ? item.progressLabel(entry.progress)
+          : '%$pct $verb',
       LibraryStatus.done => 'Tamamlandı',
       LibraryStatus.dropped => 'Yarım kaldı',
     };

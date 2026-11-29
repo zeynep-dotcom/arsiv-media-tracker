@@ -10,11 +10,13 @@ class AppServices {
   AppServices._();
 
   static ContentService films = TmdbService();
+  static ContentService tv = TmdbService.tv();
   static ContentService books = GoogleBooksService();
   static ContentService games = RawgService();
 
   static ContentService forType(ContentType type) => switch (type) {
         ContentType.film => films,
+        ContentType.tv => tv,
         ContentType.book => books,
         ContentType.game => games,
       };

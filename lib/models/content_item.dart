@@ -69,19 +69,33 @@ class ContentItem {
   /// Detay ekranında [creator] satırının başlığı.
   String get creatorLabel => switch (type) {
         ContentType.film => 'Yönetmen',
+        ContentType.tv => 'Yaratıcı',
         ContentType.book => 'Yazar',
         ContentType.game => 'Geliştirici',
       };
 
-  /// [length] birimiyle: "148 dk", "412 sayfa", "25 saat". Yoksa null.
+  /// [length] birimiyle: "148 dk", "24 bölüm", "412 sayfa", "25 saat". Yoksa null.
   String? get lengthLabel {
     final value = length;
     if (value == null || value <= 0) return null;
     return switch (type) {
       ContentType.film => '$value dk',
+      ContentType.tv => '$value bölüm',
       ContentType.book => '$value sayfa',
       ContentType.game => '$value saat',
     };
+  }
+
+  /// 0-1 arası [progress] değerini birimle gösterir ("12 / 24 bölüm").
+  /// Uzunluk bilinmiyorsa yüzde ("%50") döner.
+  String progressLabel(double progress) {
+    final clamped = progress.clamp(0.0, 1.0);
+    final value = length;
+    if (value == null || value <= 0) {
+      return '%${(clamped * 100).round()}';
+    }
+    final current = (clamped * value).round();
+    return '$current / $value ${type.unit}';
   }
 
   /// Verilen alanları değiştirip yeni bir kopya döndürür. Servisler
@@ -119,7 +133,7 @@ class ContentItem {
       );
 
   String get ratingSource => switch (type) {
-        ContentType.film => 'TMDB puanı',
+        ContentType.film || ContentType.tv => 'TMDB puanı',
         ContentType.book => 'Google Books puanı',
         ContentType.game => 'RAWG puanı',
       };
