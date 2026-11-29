@@ -67,13 +67,94 @@ class RawgService implements ContentService {
       if (name != null && name.isNotEmpty) developers.add(name);
     }
     final playtime = (body['playtime'] as num?)?.toInt() ?? 0;
+    final platforms = platformNames(body);
 
     return item.copyWith(
       description: cleanDescription(body['description_raw'] as String?),
       creator: developers.isEmpty ? null : developers.take(2).join(', '),
       length: playtime > 0 ? playtime : null,
+      // Listede en çok 3 platform gelir; detayda hepsi gösterilir.
+      meta: platforms.isEmpty ? null : platforms.join(' · '),
     );
   }
+
+  /// Oyun vitrini (Enes, Hafta 4): /api/games/{id}/screenshots ile oyunun
+  /// ekran görüntülerinin adreslerini döndürür. RAWG dışı öğede (örnek veri)
+  /// istek atmadan boş liste döner.
+  Future<List<String>> getScreenshots(ContentItem item) async {
+    final id = _rawgId(item);
+    if (id == null) return const [];
+    _requireKey();
+    final uri = Uri.https('api.rawg.io', '/api/games/$id/screenshots',
+        {'key': _apiKey, 'page_size': '20'});
+    final body = await _http.get(uri);
+    final results = (body is Map ? body['results'] : null) as List?;
+    final urls = <String>[];
+    for (final s in results ?? const []) {
+      final url = s is Map ? s['image'] as String? : null;
+      final hidden = s is Map && s['is_deleted'] == true;
+      if (url != null && url.isNotEmpty && !hidden) urls.add(url);
+    }
+    return urls;
+  }
+
+  /// Oyun vitrini: /api/games/{id}/game-series ile aynı serideki diğer
+  /// oyunları döndürür. Oyun bir seriye ait değilse (ya da RAWG dışıysa)
+  /// boş liste döner; Detay ekranı o zaman "Aynı seriden" satırını gizler.
+  Future<List<ContentItem>> getGameSeries(ContentItem item) async {
+    final id = _rawgId(item);
+    if (id == null) return const [];
+    _requireKey();
+    final uri = Uri.https('api.rawg.io', '/api/games/$id/game-series',
+        {'key': _apiKey, 'page_size': '20'});
+    final body = await _http.get(uri);
+    final results = (body is Map ? body['results'] : null) as List?;
+    if (results == null) return const [];
+    return results
+        .map(_toContentItem)
+        .whereType<ContentItem>()
+        .where((e) => e.id != item.id)
+        .toList();
+  }
+
+  /// RAWG platform adlarını çipte gösterilecek kısa adlara çevirir.
+  static const Map<String, String> _platformLabels = {
+    'Apple Macintosh': 'macOS',
+    'Web': 'Tarayıcı',
+  };
+
+  /// Oyun yanıtındaki platformları kısa, tekrarsız adlarla döndürür:
+  /// ["PC", "PlayStation", "Xbox", "Switch"]. Önce üst platformlara
+  /// (parent_platforms) bakar; Nintendo ailesinde Switch varsa "Switch" yazar.
+  static List<String> platformNames(Map<dynamic, dynamic> game) {
+    final detailed = <String>[];
+    for (final p in (game['platforms'] as List?) ?? const []) {
+      final platform = p is Map ? p['platform'] : null;
+      final name = platform is Map ? platform['name'] as String? : null;
+      if (name != null) detailed.add(name);
+    }
+
+    final names = <String>[];
+    final parents = game['parent_platforms'] as List?;
+    if (parents == null || parents.isEmpty) {
+      names.addAll(detailed);
+    } else {
+      for (final p in parents) {
+        final platform = p is Map ? p['platform'] : null;
+        final name = platform is Map ? platform['name'] as String? : null;
+        if (name == null) continue;
+        if (name == 'Nintendo' && detailed.contains('Nintendo Switch')) {
+          names.add('Switch');
+        } else {
+          names.add(_platformLabels[name] ?? name);
+        }
+      }
+    }
+    return names.toSet().toList();
+  }
+
+  static String? _rawgId(ContentItem item) =>
+      item.id.startsWith('rawg_') ? item.id.substring(5) : null;
 
   /// RAWG açıklamasını sadeleştirir: sondaki İspanyolca çeviriyi atar,
   /// fazla boş satırları toplar. Açıklama yoksa null döner.
@@ -133,14 +214,7 @@ class RawgService implements ContentService {
       }
     }
 
-    final platforms = <String>[];
-    for (final p in (raw['parent_platforms'] as List?) ??
-        (raw['platforms'] as List?) ??
-        const []) {
-      final platform = p is Map ? p['platform'] : null;
-      final pName = platform is Map ? platform['name'] as String? : null;
-      if (pName != null) platforms.add(pName);
-    }
+    final platforms = platformNames(raw);
 
     final image = raw['background_image'] as String?;
     final rating5 = (raw['rating'] as num?)?.toDouble() ?? 0;
