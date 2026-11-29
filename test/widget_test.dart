@@ -881,6 +881,59 @@ void main() {
       expect(find.text('Kaynak: JustWatch'), findsOneWidget);
       expect(find.text('Netflix'), findsOneWidget);
     });
+
+    testWidgets(
+        'Ara ekranında dizi aranır, Detay açılır ve Kütüphanem ekranına eklenir',
+        (WidgetTester tester) async {
+      usePhoneScreen(tester);
+      await tester.pumpWidget(const ArsivApp());
+      await tester.pumpAndSettle();
+
+      // Ara ekranına geç ve "Diziler" çipini seç
+      await tester.tap(find.text('Ara'));
+      await tester.pumpAndSettle();
+      expect(find.text('Diziler'), findsWidgets);
+      await tester.tap(find.text('Diziler').last);
+      await tester.pumpAndSettle();
+
+      // Dizi adıyla arama yap (DİZ-1)
+      await tester.enterText(find.byType(TextField), 'Kuzey');
+      await tester.pump(const Duration(milliseconds: 600));
+      await tester.pumpAndSettle();
+      expect(find.text('Kuzey İstasyonu'), findsOneWidget);
+
+      // Dizi kartına dokunup Detay ekranını aç (DİZ-2)
+      await tester.tap(find.text('Kuzey İstasyonu'));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Kütüphaneme Ekle'));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.byType(TvDetailsSection));
+      await tester.pumpAndSettle();
+      expect(find.text('3 sezon'), findsOneWidget);
+      expect(find.text('24 bölüm'), findsOneWidget);
+      expect(
+        find.textContaining('Buzulların altındaki araştırma istasyonunda'),
+        findsOneWidget,
+      );
+
+      // Kütüphaneye ekle ve ilerlemeyi %50 (12 / 24 bölüm) yap (DİZ-4)
+      await tester.ensureVisible(find.text('Kütüphaneme Ekle'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Kütüphaneme Ekle'));
+      await tester.pumpAndSettle();
+      expect(find.text('Kütüphanende'), findsOneWidget);
+
+      LibraryStore.instance.setProgress(SampleData.tvSeries.first, 0.5);
+      await tester.pumpAndSettle();
+      expect(find.text('12 / 24 bölüm'), findsOneWidget);
+
+      // Geri dönüp Kütüphanem ve İstatistik ekranlarını kontrol et (DİZ-5)
+      Navigator.of(tester.element(find.byType(TvDetailsSection))).pop();
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Kütüphanem').last);
+      await tester.pumpAndSettle();
+      expect(find.text('Dizi · 12 / 24 bölüm'), findsOneWidget);
+    });
   });
 
   group('RawgService', () {
