@@ -3,11 +3,13 @@ import 'package:flutter/material.dart';
 import 'package:arsiv_app/core/config/genre_map.dart';
 import 'package:arsiv_app/core/theme/app_theme.dart';
 import 'package:arsiv_app/models/content_item.dart';
+import 'package:arsiv_app/models/content_type.dart';
 import 'package:arsiv_app/models/library_entry.dart';
 import 'package:arsiv_app/services/app_services.dart';
 import 'package:arsiv_app/services/library_store.dart';
 import 'package:arsiv_app/widgets/add_to_collection_sheet.dart';
 import 'package:arsiv_app/widgets/content_row.dart';
+import 'package:arsiv_app/widgets/game_showcase.dart';
 import 'package:arsiv_app/widgets/poster_art.dart';
 import 'package:arsiv_app/widgets/type_badge.dart';
 
@@ -280,6 +282,8 @@ class _DetailScreenState extends State<DetailScreen> {
                   ],
                 ),
               ),
+              if (item.type == ContentType.game)
+                SliverToBoxAdapter(child: GameShowcase(item: item)),
               SliverToBoxAdapter(child: _SimilarRow(item: widget.item)),
             ],
           );
