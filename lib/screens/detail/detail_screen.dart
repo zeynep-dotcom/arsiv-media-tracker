@@ -6,6 +6,7 @@ import 'package:arsiv_app/models/content_item.dart';
 import 'package:arsiv_app/models/library_entry.dart';
 import 'package:arsiv_app/services/app_services.dart';
 import 'package:arsiv_app/services/library_store.dart';
+import 'package:arsiv_app/widgets/creator_line.dart';
 import 'package:arsiv_app/widgets/content_row.dart';
 import 'package:arsiv_app/widgets/poster_art.dart';
 import 'package:arsiv_app/widgets/type_badge.dart';
@@ -118,18 +119,7 @@ class _DetailScreenState extends State<DetailScreen> {
                       item.detailInfo,
                       style: const TextStyle(color: AppColors.textSecondary),
                     ),
-                    if (item.creator != null || item.lengthLabel != null) ...[
-                      const SizedBox(height: 4),
-                      Text(
-                        [
-                          if (item.creator != null)
-                            '${item.creatorLabel}: ${item.creator}',
-                          if (item.lengthLabel != null) item.lengthLabel!,
-                        ].join(' · '),
-                        style:
-                            const TextStyle(color: AppColors.textSecondary),
-                      ),
-                    ],
+                   CreatorLine(item: item),
                     const SizedBox(height: 10),
                     Row(
                       children: [
