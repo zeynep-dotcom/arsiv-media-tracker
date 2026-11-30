@@ -115,6 +115,15 @@ class GoogleBooksService implements ContentService {
     );
   }
 
+  /// Yazar sayfası: `q=inauthor:"Ad Soyad"` ile yazarın kitaplarını getirir.
+  /// Tırnak, "Orhan Pamuk" yerine yalnızca "Orhan" geçen yazarların
+  /// gelmesini engeller. Sayfalama diğer aramalardaki startIndex mantığıyla.
+  Future<List<ContentItem>> getByAuthor(String author, {int page = 1}) {
+    final name = author.trim();
+    if (name.isEmpty) return Future.value(const []);
+    return _fetch({'q': 'inauthor:"$name"'}, page: page);
+  }
+
   /// Barkoddan okunan değeri ISBN'e çevirir: boşluk ve tireleri atar.
   /// 10 haneli ISBN ya da 978/979 ile başlayan 13 haneli ISBN değilse
   /// (ör. market ürünü barkodu) null döner.
