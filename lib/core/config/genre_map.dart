@@ -1,3 +1,5 @@
+import 'package:arsiv_app/core/text_normalizer.dart' as text_normalizer;
+
 /// Türkçe tür adlarını her API'nin anladığı değere çeviren tablo (Ahmet).
 ///
 /// TMDB türleri sayı kimliğiyle, Google Books konularla (subject), RAWG ise
@@ -37,7 +39,13 @@ class GenreMap {
     ),
     Genre(
       label: 'Bilim kurgu',
-      aliases: ['bilim kurgu', 'bilimkurgu', 'bilim-kurgu', 'sci-fi', 'science fiction'],
+      aliases: [
+        'bilim kurgu',
+        'bilimkurgu',
+        'bilim-kurgu',
+        'sci-fi',
+        'science fiction',
+      ],
       tmdbId: 878,
       booksSubject: 'science fiction',
       rawgParam: 'tags',
@@ -111,11 +119,8 @@ class GenreMap {
     return null;
   }
 
-  /// Türkçe büyük/küçük harf farkını giderir (İ → i, I → ı).
-  static String normalize(String text) => text
-      .trim()
-      .replaceAll('İ', 'i')
-      .replaceAll('I', 'ı')
-      .toLowerCase()
-      .replaceAll(RegExp(r'\s+'), ' ');
+  /// Türkçe karakter, büyük/küçük harf ve noktalama farkını giderir
+  /// ("Bilim-Kurgu" = "bilim kurgu"); ortak [text_normalizer.normalize]'ı
+  /// kullanır.
+  static String normalize(String text) => text_normalizer.normalize(text);
 }
