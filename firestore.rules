@@ -1,8 +1,8 @@
 rules_version = '2';
 
 // ARŞİV güvenlik kuralları: her kullanıcı yalnızca kendi users/{uid}
-// belgesini ve altındaki library/* ile collections/* belgelerini okuyup
-// yazabilir.
+// belgesini ve altındaki library/*, collections/*, notes/* ve goals/*
+// belgelerini okuyup yazabilir.
 // Yayınlamak için: firebase deploy --only firestore:rules
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -11,8 +11,12 @@ service cloud.firestore {
 
       // İstemci plan alanına yalnızca "free" yazabilir; premium'a geçişi
       // ödeme doğrulandıktan sonra sunucu (Admin SDK) yapacak.
+      // dismissedIds (Ahmet, "ilgilenmiyorum" denen öneriler): liste, en çok 500.
       allow write: if request.auth != null && request.auth.uid == userId
-        && request.resource.data.plan == 'free';
+        && request.resource.data.plan == 'free'
+        && (!('dismissedIds' in request.resource.data)
+            || (request.resource.data.dismissedIds is list
+                && request.resource.data.dismissedIds.size() <= 500));
 
       match /library/{itemId} {
         allow read, write: if request.auth != null && request.auth.uid == userId;
@@ -28,6 +32,29 @@ service cloud.firestore {
           && request.resource.data.name.size() <= 40
           && request.resource.data.itemIds is list
           && request.resource.data.itemIds.size() <= 200;
+      }
+
+      // Notlar: belge adı içerik kimliği, metin 1-1000 karakter, başka alan yok.
+      match /notes/{itemId} {
+        allow read, delete: if request.auth != null && request.auth.uid == userId;
+        allow create, update: if request.auth != null && request.auth.uid == userId
+          && request.resource.data.keys().hasOnly(['text', 'hasSpoiler', 'updatedAt'])
+          && request.resource.data.text is string
+          && request.resource.data.text.size() >= 1
+          && request.resource.data.text.size() <= 1000
+          && request.resource.data.hasSpoiler is bool;
+      }
+
+      // Yıllık hedefler: belge adı yıl, hedef 1-500, başka alan yok.
+      match /goals/{year} {
+        allow read, delete: if request.auth != null && request.auth.uid == userId;
+        allow create, update: if request.auth != null && request.auth.uid == userId
+          && request.resource.data.keys().hasOnly(['year', 'type', 'target'])
+          && request.resource.data.year == int(year)
+          && request.resource.data.type in ['film', 'book', 'game', 'tv']
+          && request.resource.data.target is int
+          && request.resource.data.target >= 1
+          && request.resource.data.target <= 500;
       }
     }
   }
