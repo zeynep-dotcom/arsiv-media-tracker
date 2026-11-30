@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:arsiv_app/core/theme/app_theme.dart';
 import 'package:arsiv_app/models/content_item.dart';
+import 'package:arsiv_app/models/content_type.dart';
 import 'package:arsiv_app/models/library_entry.dart';
 import 'package:arsiv_app/models/progress_format.dart';
 import 'package:arsiv_app/screens/library/library_screen.dart';
@@ -17,7 +18,19 @@ void main() {
   final film = SampleData.films.first.copyWith(length: 134);
   final book = SampleData.books.first.copyWith(length: 340);
   final game = SampleData.games.first.copyWith(length: 18);
-  final noLength = SampleData.games.last; // uzunluk bilinmiyor
+  // Uzunluğu bilinmeyen içerik. Örnek verilerde artık her oyunun süresi
+  // olduğu için (Hafta 4) burada ayrıca tanımlanıyor.
+  const noLength = ContentItem(
+    id: 'uzunluksuz_oyun',
+    type: ContentType.game,
+    title: 'Uzunluğu Bilinmeyen Oyun',
+    year: 2024,
+    rating: 7.5,
+    genres: ['Aksiyon'],
+    description: '',
+    meta: '',
+    artColors: [Color(0xFF333333), Color(0xFF111111)],
+  );
 
   setUp(store.stop);
   tearDown(store.stop);

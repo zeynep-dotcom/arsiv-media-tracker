@@ -5,9 +5,11 @@ import 'package:arsiv_app/models/library_entry.dart';
 import 'package:arsiv_app/screens/library/collections_tab.dart';
 import 'package:arsiv_app/services/library_store.dart';
 import 'package:arsiv_app/widgets/library_entry_tile.dart';
+import 'package:arsiv_app/widgets/library_search_bar.dart';
 
 /// 03 · Kütüphanem: Filmler, Kitaplar, Oyunlar, Favoriler sekmeleri.
-/// Sekmelerin altındaki çiplerle duruma göre filtrelenir ve sıralanır.
+/// Sekmelerin altındaki arama çubuğuyla ada / yazara göre aranır, çiplerle
+/// duruma göre filtrelenir ve sıralanır.
 class LibraryScreen extends StatefulWidget {
   const LibraryScreen({super.key});
 
@@ -20,8 +22,21 @@ class _LibraryScreenState extends State<LibraryScreen> {
   LibraryStatus? _status;
   LibrarySort _sort = LibrarySort.recent;
 
+  /// Arama metni burada tutulur; Koleksiyonlar sekmesine geçip dönünce
+  /// arama çubuğu yeniden çizilse de yazılan kaybolmaz.
+  final _searchController = TextEditingController();
+
+  String get _query => _searchController.text;
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
   List<LibraryEntry> _apply(List<LibraryEntry> entries) =>
-      LibraryStore.filterAndSort(entries, status: _status, sort: _sort);
+      LibraryStore.filterAndSort(entries,
+          status: _status, sort: _sort, query: _query);
 
   @override
   Widget build(BuildContext context) {
@@ -62,6 +77,10 @@ class _LibraryScreenState extends State<LibraryScreen> {
             _HideOnCollectionsTab(
               child: Column(
                 children: [
+                  LibrarySearchBar(
+                    controller: _searchController,
+                    onChanged: (_) => setState(() {}),
+                  ),
                   _ChipRow<LibraryStatus?>(
                     options: const [
                       null,
@@ -97,10 +116,14 @@ class _LibraryScreenState extends State<LibraryScreen> {
                 listenable: store,
                 builder: (context, _) => TabBarView(
                   children: [
-                    _EntryList(entries: _apply(store.watchList())),
-                    _EntryList(entries: _apply(store.readList())),
-                    _EntryList(entries: _apply(store.playList())),
-                    _EntryList(entries: _apply(store.favorites())),
+                    _EntryList(
+                        entries: _apply(store.watchList()), query: _query),
+                    _EntryList(
+                        entries: _apply(store.readList()), query: _query),
+                    _EntryList(
+                        entries: _apply(store.playList()), query: _query),
+                    _EntryList(
+                        entries: _apply(store.favorites()), query: _query),
                     const CollectionsTab(),
                   ],
                 ),
@@ -193,20 +216,26 @@ class _ChipRow<T> extends StatelessWidget {
 }
 
 class _EntryList extends StatelessWidget {
-  const _EntryList({required this.entries});
+  const _EntryList({required this.entries, this.query = ''});
 
   final List<LibraryEntry> entries;
+
+  /// Arama yapılıyorsa boş liste "liste boş" değil "bulunamadı" demektir.
+  final String query;
 
   @override
   Widget build(BuildContext context) {
     if (entries.isEmpty) {
-      return const Center(
+      return Center(
         child: Padding(
-          padding: EdgeInsets.all(32),
+          padding: const EdgeInsets.all(32),
           child: Text(
-            'Bu liste boş.\nKeşfet ekranından içerik ekleyebilirsin.',
+            query.trim().isEmpty
+                ? 'Bu liste boş.\nKeşfet ekranından içerik ekleyebilirsin.'
+                : 'Kütüphanende bu adla içerik yok.',
             textAlign: TextAlign.center,
-            style: TextStyle(color: AppColors.textSecondary, height: 1.5),
+            style: const TextStyle(
+                color: AppColors.textSecondary, height: 1.5),
           ),
         ),
       );
