@@ -6,6 +6,7 @@ import 'package:arsiv_app/models/content_item.dart';
 import 'package:arsiv_app/models/library_entry.dart';
 import 'package:arsiv_app/services/app_services.dart';
 import 'package:arsiv_app/services/library_store.dart';
+import 'package:arsiv_app/widgets/add_to_collection_sheet.dart';
 import 'package:arsiv_app/widgets/content_row.dart';
 import 'package:arsiv_app/widgets/poster_art.dart';
 import 'package:arsiv_app/widgets/progress_editor.dart';
@@ -219,6 +220,12 @@ class _DetailScreenState extends State<DetailScreen> {
                           ),
                         ),
                       ],
+                    ),
+                    const SizedBox(height: 10),
+                    OutlinedButton.icon(
+                      onPressed: () => showAddToCollectionSheet(context, item),
+                      icon: const Icon(Icons.playlist_add),
+                      label: const Text('Koleksiyona ekle'),
                     ),
                     if (entry != null) ...[
                       const SizedBox(height: 16),
