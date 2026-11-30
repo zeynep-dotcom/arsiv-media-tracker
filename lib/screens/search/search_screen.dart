@@ -7,10 +7,11 @@ import 'package:arsiv_app/core/config/genre_map.dart';
 import 'package:arsiv_app/core/theme/app_theme.dart';
 import 'package:arsiv_app/models/content_item.dart';
 import 'package:arsiv_app/models/content_type.dart';
+import 'package:arsiv_app/models/search_filter.dart';
 import 'package:arsiv_app/services/app_services.dart';
 import 'package:arsiv_app/services/sample_data.dart';
 import 'package:arsiv_app/widgets/content_card.dart';
-import 'package:arsiv_app/widgets/type_filter_bar.dart';
+import 'package:arsiv_app/widgets/search_filter_bar.dart';
 
 /// Ara: kelime bir türse (ör. "korku") üç API'de tür araması, değilse
 /// başlık araması yapılır. İstekler aynı anda gönderilir (Future.wait);
@@ -25,7 +26,8 @@ class SearchScreen extends StatefulWidget {
 class _SearchScreenState extends State<SearchScreen> {
   final _controller = TextEditingController();
   String _query = '';
-  ContentType? _filter;
+  /// Tür, yıl aralığı, en düşük puan ve sıralama (Enes, Hafta 5).
+  SearchFilter _filter = const SearchFilter();
 
   Timer? _debounce;
   int _requestId = 0;
@@ -52,16 +54,19 @@ class _SearchScreenState extends State<SearchScreen> {
   }
 
   List<ContentType> get _wantedTypes =>
-      _filter == null ? ContentType.values : [_filter!];
+      _filter.type == null ? ContentType.values : [_filter.type!];
 
   void _onQueryChanged(String value) {
     setState(() => _query = value);
     _schedule();
   }
 
-  void _onFilterChanged(ContentType? type) {
-    setState(() => _filter = type);
-    _schedule();
+  /// Yalnızca tür değişirse API'lere yeniden sorulur; yıl, puan ve
+  /// sıralama eldeki sonuçlara uygulanır, ek istek atılmaz.
+  void _onFilterChanged(SearchFilter filter) {
+    final typeChanged = filter.type != _filter.type;
+    setState(() => _filter = filter);
+    if (typeChanged) _schedule();
   }
 
   void _searchGenre(Genre genre) {
@@ -133,9 +138,13 @@ class _SearchScreenState extends State<SearchScreen> {
         item.genres.any((g) => GenreMap.normalize(g).contains(n));
   }
 
-  /// API sonucu gelen türler için API verisi; yalnızca o API hata verirse
-  /// örnek veri. Aramada puana göre sıralanır.
-  List<ContentItem> get _results {
+  /// Filtrelerden geçmiş ve sıralanmış sonuçlar (yıl, puan, sıralama
+  /// [SearchFilter.apply] içinde; üç API'ye aynı şekilde uygulanır).
+  List<ContentItem> get _results => _filter.apply(_unfiltered);
+
+  /// API sonucu gelen türler için API verisi (API'nin döndürdüğü sırayla);
+  /// yalnızca o API hata verirse örnek veri.
+  List<ContentItem> get _unfiltered {
     final q = _query.trim();
     final list = <ContentItem>[];
     for (final type in _wantedTypes) {
@@ -146,7 +155,6 @@ class _SearchScreenState extends State<SearchScreen> {
         list.addAll(SampleData.byType(type).where((i) => _matchesLocal(i, q)));
       }
     }
-    if (q.isNotEmpty) list.sort((a, b) => b.rating.compareTo(a.rating));
     return list;
   }
 
@@ -201,7 +209,7 @@ class _SearchScreenState extends State<SearchScreen> {
             ),
           ),
           const SizedBox(height: 12),
-          TypeFilterBar(selected: _filter, onChanged: _onFilterChanged),
+          SearchFilterBar(filter: _filter, onChanged: _onFilterChanged),
           if (_query.trim().isEmpty) ...[
             const Padding(
               padding: EdgeInsets.fromLTRB(16, 14, 16, 6),
@@ -271,7 +279,12 @@ class _SearchScreenState extends State<SearchScreen> {
             ),
           const SizedBox(height: 12),
           Expanded(
-            child: results.isEmpty
+            child: results.isEmpty && !_loading && _unfiltered.isNotEmpty
+                // Sonuç vardı ama filtrelerin hiçbirine uymadı.
+                ? FilteredEmptyMessage(
+                    onClear: () => _onFilterChanged(_filter.cleared()),
+                  )
+                : results.isEmpty
                 ? Center(
                     child: Text(
                       _loading ? 'Yükleniyor…' : 'Sonuç bulunamadı',
