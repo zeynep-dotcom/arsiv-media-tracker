@@ -171,6 +171,80 @@ void main() {
     });
   });
 
+  group('Kütüphanem araması (filterAndSort query)', () {
+    LibraryEntry entry(String title,
+            {String? creator,
+            LibraryStatus status = LibraryStatus.planned,
+            required DateTime addedAt}) =>
+        LibraryEntry(
+          item: book.copyWith(id: 'ara_$title', title: title, creator: creator),
+          status: status,
+          addedAt: addedAt,
+        );
+
+    final kurk = entry('Kürk Mantolu Madonna',
+        creator: 'Sabahattin Ali',
+        status: LibraryStatus.inProgress,
+        addedAt: DateTime(2026, 3));
+    final icimizdeki = entry('İçimizdeki Şeytan',
+        creator: 'Sabahattin Ali',
+        status: LibraryStatus.done,
+        addedAt: DateTime(2026, 2));
+    final dune = entry('Dune',
+        creator: 'Frank Herbert', addedAt: DateTime(2026, 1));
+    final yazarsiz = entry('Sefiller', addedAt: DateTime(2025, 12));
+    final all = [kurk, icimizdeki, dune, yazarsiz];
+
+    List<String> titles(List<LibraryEntry> list) =>
+        list.map((e) => e.item.title).toList();
+
+    test('boş ya da yalnızca boşluk olan arama hepsini döndürür', () {
+      expect(LibraryStore.filterAndSort(all, query: ''), hasLength(4));
+      expect(LibraryStore.filterAndSort(all, query: '   '), hasLength(4));
+    });
+
+    test('ada göre, büyük/küçük harf ve Türkçe karakterden bağımsız', () {
+      expect(titles(LibraryStore.filterAndSort(all, query: 'kurk')),
+          ['Kürk Mantolu Madonna']);
+      expect(titles(LibraryStore.filterAndSort(all, query: 'İÇİMİZDEKİ')),
+          ['İçimizdeki Şeytan']);
+      expect(titles(LibraryStore.filterAndSort(all, query: 'icimizdeki seytan')),
+          ['İçimizdeki Şeytan']);
+      expect(titles(LibraryStore.filterAndSort(all, query: 'sefıller')),
+          ['Sefiller']);
+    });
+
+    test('yazar / yönetmen adına göre de bulur', () {
+      expect(titles(LibraryStore.filterAndSort(all, query: 'sabahattin')),
+          ['Kürk Mantolu Madonna', 'İçimizdeki Şeytan']);
+      expect(titles(LibraryStore.filterAndSort(all, query: 'herbert')),
+          ['Dune']);
+    });
+
+    test('eşleşme yoksa boş liste', () {
+      expect(LibraryStore.filterAndSort(all, query: 'interstellar'), isEmpty);
+    });
+
+    test('durum çipi ve sıralamayla birlikte çalışır', () {
+      expect(
+        titles(LibraryStore.filterAndSort(all,
+            query: 'sabahattin', status: LibraryStatus.done)),
+        ['İçimizdeki Şeytan'],
+      );
+      expect(
+        titles(LibraryStore.filterAndSort(all,
+            query: 'a', sort: LibrarySort.name)),
+        ['Dune', 'İçimizdeki Şeytan', 'Kürk Mantolu Madonna'],
+      );
+    });
+
+    test('searchKey metni sadeleştirir', () {
+      expect(LibraryStore.searchKey('  KÜRK   Mantolu '), 'kurk mantolu');
+      expect(LibraryStore.searchKey('ISPARTA'), 'isparta');
+      expect(LibraryStore.searchKey('Çağrı Öğüt'), 'cagri ogut');
+    });
+  });
+
   group('LibraryStore Firestore eşitlemesi', () {
     test('eklenen içerik users/{uid}/library/{itemId} belgesine yazılır',
         () async {

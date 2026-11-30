@@ -123,6 +123,29 @@ class LibraryStore extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Silinen bir kaydı durumu, puanı, ilerlemesi ve eklenme tarihiyle geri
+  /// koyar (Kütüphanem'deki "Geri al").
+  void restore(LibraryEntry entry) {
+    final copy = entry.copy();
+    _entries[copy.item.id] = copy;
+    _save(copy);
+    notifyListeners();
+  }
+
+  /// Detay ekranı servisten zengin bilgiyi (ör. sayfa sayısı, süre) alınca
+  /// kütüphanedeki kaydın içerik bilgisini günceller; böylece Kütüphanem
+  /// satırında da ilerleme birimle görünür. İçerik kütüphanede değilse ya da
+  /// uzunluk değişmediyse bir şey yapmaz.
+  void updateItem(ContentItem item) {
+    final entry = _entries[item.id];
+    if (entry == null || item.length == null) return;
+    if (entry.item.length == item.length) return;
+    final updated = entry.copy(item: item);
+    _entries[item.id] = updated;
+    _save(updated);
+    notifyListeners();
+  }
+
   void toggleFavorite(ContentItem item) {
     final entry = _ensure(item);
     entry.favorite = !entry.favorite;
@@ -185,7 +208,7 @@ class LibraryStore extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Kütüphanem sekmeleri: İzlenecek, Okunan, Oynanan, Favoriler.
+  /// Kütüphanem sekmeleri: Filmler, Kitaplar, Oyunlar, Favoriler.
   List<LibraryEntry> watchList() =>
       entries.where((e) => e.item.type == ContentType.film).toList();
 
@@ -203,14 +226,21 @@ class LibraryStore extends ChangeNotifier {
   /// - Puana göre: kullanıcının puanı yüksek olan başta; puanlanmamışlar
   ///   sonda (aralarında API puanına göre).
   /// - İsme göre: A'dan Z'ye.
+  ///
+  /// [query] boş değilse yalnızca adı ya da yazarı / yönetmeni / geliştiricisi
+  /// ([ContentItem.creator]) aramayla eşleşenler kalır; eşleşme büyük/küçük
+  /// harften ve Türkçe karakterden bağımsızdır (bkz. [searchKey]). Süzme
+  /// bellekte yapılır, Firestore'a ek okuma gitmez.
   static List<LibraryEntry> filterAndSort(
     List<LibraryEntry> entries, {
     LibraryStatus? status,
     LibrarySort sort = LibrarySort.recent,
+    String query = '',
   }) {
+    final key = searchKey(query);
     final result = [
       for (final e in entries)
-        if (status == null || e.status == status) e,
+        if ((status == null || e.status == status) && _matches(e, key)) e,
     ];
     int byName(LibraryEntry a, LibraryEntry b) =>
         a.item.title.toLowerCase().compareTo(b.item.title.toLowerCase());
@@ -229,5 +259,37 @@ class LibraryStore extends ChangeNotifier {
         result.sort(byName);
     }
     return result;
+  }
+
+  /// Kütüphanem araması: [key] boşsa her kayıt eşleşir; değilse adın ya da
+  /// yaratıcının (yazar / yönetmen / geliştirici) içinde geçmesi yeterli.
+  static bool _matches(LibraryEntry entry, String key) {
+    if (key.isEmpty) return true;
+    final creator = entry.item.creator;
+    return searchKey(entry.item.title).contains(key) ||
+        (creator != null && searchKey(creator).contains(key));
+  }
+
+  /// Aramada karşılaştırma için metni sadeleştirir: küçük harf, Türkçe
+  /// karakterler (ı/İ, ş, ğ, ü, ö, ç) sade karşılıklarına, fazla boşluklar
+  /// teke. Örn. "  KÜRK   Mantolu " → "kurk mantolu", "sefıller" → "sefiller".
+  ///
+  /// Not: Ahmet'in `text_normalizer.dart` dosyası main'e girince bu fonksiyon
+  /// onun `normalize` fonksiyonuna yönlendirilebilir.
+  static String searchKey(String text) {
+    final buffer = StringBuffer();
+    for (final rune in text.runes) {
+      final char = String.fromCharCode(rune);
+      buffer.write(switch (char) {
+        'I' || 'İ' || 'ı' || 'i' => 'i',
+        'Ş' || 'ş' => 's',
+        'Ğ' || 'ğ' => 'g',
+        'Ü' || 'ü' => 'u',
+        'Ö' || 'ö' => 'o',
+        'Ç' || 'ç' => 'c',
+        _ => char.toLowerCase(),
+      });
+    }
+    return buffer.toString().replaceAll(RegExp(r'\s+'), ' ').trim();
   }
 }
