@@ -6,7 +6,6 @@ import 'package:arsiv_app/models/content_item.dart';
 import 'package:arsiv_app/models/library_entry.dart';
 import 'package:arsiv_app/services/app_services.dart';
 import 'package:arsiv_app/services/library_store.dart';
-import 'package:arsiv_app/widgets/creator_line.dart';
 import 'package:arsiv_app/widgets/content_row.dart';
 import 'package:arsiv_app/widgets/poster_art.dart';
 import 'package:arsiv_app/widgets/type_badge.dart';
@@ -34,8 +33,8 @@ class _DetailScreenState extends State<DetailScreen> {
 
   Future<void> _loadDetails() async {
     try {
-      final detailed = await AppServices.forType(widget.item.type)
-          .getDetails(widget.item);
+      final detailed =
+          await AppServices.forType(widget.item.type).getDetails(widget.item);
       if (mounted) setState(() => item = detailed);
     } catch (e) {
       // Detay gelmezse kart bilgisi gösterilmeye devam eder.
@@ -65,10 +64,7 @@ class _DetailScreenState extends State<DetailScreen> {
                     fit: StackFit.expand,
                     children: [
                       PosterArt(
-                        item: item,
-                        borderRadius: 0,
-                        preferBackdrop: true,
-                      ),
+                          item: item, borderRadius: 0, preferBackdrop: true),
                       const DecoratedBox(
                         decoration: BoxDecoration(
                           gradient: LinearGradient(
@@ -88,9 +84,8 @@ class _DetailScreenState extends State<DetailScreen> {
                               onPressed: () => Navigator.of(context).pop(),
                               icon: const Icon(Icons.chevron_left),
                               style: IconButton.styleFrom(
-                                backgroundColor: Colors.black.withValues(
-                                  alpha: 0.35,
-                                ),
+                                backgroundColor:
+                                    Colors.black.withValues(alpha: 0.35),
                                 foregroundColor: Colors.white,
                               ),
                             ),
@@ -113,9 +108,7 @@ class _DetailScreenState extends State<DetailScreen> {
                           child: Text(
                             item.title,
                             style: const TextStyle(
-                              fontSize: 26,
-                              fontWeight: FontWeight.w900,
-                            ),
+                                fontSize: 26, fontWeight: FontWeight.w900),
                           ),
                         ),
                       ],
@@ -125,45 +118,49 @@ class _DetailScreenState extends State<DetailScreen> {
                       item.detailInfo,
                       style: const TextStyle(color: AppColors.textSecondary),
                     ),
-                    CreatorLine(item: item),
+                    if (item.creator != null || item.lengthLabel != null) ...[
+                      const SizedBox(height: 4),
+                      Text(
+                        [
+                          if (item.creator != null)
+                            '${item.creatorLabel}: ${item.creator}',
+                          if (item.lengthLabel != null) item.lengthLabel!,
+                        ].join(' · '),
+                        style:
+                            const TextStyle(color: AppColors.textSecondary),
+                      ),
+                    ],
                     const SizedBox(height: 10),
                     Row(
                       children: [
-                        if (item.hasRating)
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 8,
-                              vertical: 3,
-                            ),
-                            decoration: BoxDecoration(
-                              color: AppColors.gold,
-                              borderRadius: BorderRadius.circular(4),
-                            ),
-                            child: Text(
-                              '★ ${item.rating.toStringAsFixed(1)}',
-                              style: const TextStyle(
-                                color: Colors.black,
-                                fontWeight: FontWeight.w800,
-                                fontSize: 12,
-                              ),
+                        if (item.hasRating) Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 8, vertical: 3),
+                          decoration: BoxDecoration(
+                            color: AppColors.gold,
+                            borderRadius: BorderRadius.circular(4),
+                          ),
+                          child: Text(
+                            '★ ${item.rating.toStringAsFixed(1)}',
+                            style: const TextStyle(
+                              color: Colors.black,
+                              fontWeight: FontWeight.w800,
+                              fontSize: 12,
                             ),
                           ),
+                        ),
                         const SizedBox(width: 8),
                         Text(
                           item.hasRating ? item.ratingSource : 'Henüz puan yok',
                           style: const TextStyle(
-                            color: AppColors.textSecondary,
-                            fontSize: 12,
-                          ),
+                              color: AppColors.textSecondary, fontSize: 12),
                         ),
                         if (entry?.userRating != null) ...[
                           const SizedBox(width: 12),
                           Text(
                             'Senin puanın: ${entry!.userRating}',
                             style: const TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w600,
-                            ),
+                                fontSize: 12, fontWeight: FontWeight.w600),
                           ),
                         ],
                       ],
@@ -176,32 +173,23 @@ class _DetailScreenState extends State<DetailScreen> {
                           inLibrary ? store.remove(item) : store.add(item);
                           ScaffoldMessenger.of(context)
                             ..hideCurrentSnackBar()
-                            ..showSnackBar(
-                              SnackBar(
-                                content: Text(
-                                  inLibrary
-                                      ? '${item.title} kütüphaneden çıkarıldı'
-                                      : '${item.title} kütüphanene eklendi',
-                                ),
-                              ),
-                            );
+                            ..showSnackBar(SnackBar(
+                              content: Text(inLibrary
+                                  ? '${item.title} kütüphaneden çıkarıldı'
+                                  : '${item.title} kütüphanene eklendi'),
+                            ));
                         },
                         icon: Icon(inLibrary ? Icons.check : Icons.add),
                         label: Text(
-                          inLibrary ? 'Kütüphanende' : 'Kütüphaneme Ekle',
-                        ),
+                            inLibrary ? 'Kütüphanende' : 'Kütüphaneme Ekle'),
                         style: FilledButton.styleFrom(
-                          backgroundColor: inLibrary
-                              ? AppColors.cardHigh
-                              : AppColors.red,
+                          backgroundColor:
+                              inLibrary ? AppColors.cardHigh : AppColors.red,
                           foregroundColor: Colors.white,
                           textStyle: const TextStyle(
-                            fontWeight: FontWeight.w700,
-                            fontSize: 15,
-                          ),
+                              fontWeight: FontWeight.w700, fontSize: 15),
                           shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(8),
-                          ),
+                              borderRadius: BorderRadius.circular(8)),
                         ),
                       ),
                     ),
@@ -233,9 +221,7 @@ class _DetailScreenState extends State<DetailScreen> {
                       const Text(
                         'Durum',
                         style: TextStyle(
-                          fontSize: 13,
-                          color: AppColors.textSecondary,
-                        ),
+                            fontSize: 13, color: AppColors.textSecondary),
                       ),
                       const SizedBox(height: 8),
                       SizedBox(
@@ -244,21 +230,17 @@ class _DetailScreenState extends State<DetailScreen> {
                           showSelectedIcon: false,
                           segments: const [
                             ButtonSegment(
-                              value: LibraryStatus.planned,
-                              label: Text('Planlandı'),
-                            ),
+                                value: LibraryStatus.planned,
+                                label: Text('Planlandı')),
                             ButtonSegment(
-                              value: LibraryStatus.inProgress,
-                              label: Text('Devam'),
-                            ),
+                                value: LibraryStatus.inProgress,
+                                label: Text('Devam')),
                             ButtonSegment(
-                              value: LibraryStatus.done,
-                              label: Text('Bitti'),
-                            ),
+                                value: LibraryStatus.done,
+                                label: Text('Bitti')),
                             ButtonSegment(
-                              value: LibraryStatus.dropped,
-                              label: Text('Yarım'),
-                            ),
+                                value: LibraryStatus.dropped,
+                                label: Text('Yarım')),
                           ],
                           selected: {entry.status},
                           onSelectionChanged: (set) =>
@@ -279,7 +261,8 @@ class _DetailScreenState extends State<DetailScreen> {
                       const SizedBox(height: 16),
                       _ProgressSlider(
                         progress: entry.progress,
-                        onChangeEnd: (value) => store.setProgress(item, value),
+                        onChangeEnd: (value) =>
+                            store.setProgress(item, value),
                       ),
                     ],
                     const SizedBox(height: 18),
@@ -311,10 +294,8 @@ class _DetailScreenState extends State<DetailScreen> {
             children: [
               Text(
                 '${item.title} için puanın',
-                style: const TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w700,
-                ),
+                style:
+                    const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
               ),
               const SizedBox(height: 16),
               Wrap(
@@ -363,7 +344,8 @@ class _OutlineAction extends StatelessWidget {
         backgroundColor: AppColors.card,
         side: const BorderSide(color: AppColors.divider),
         minimumSize: const Size.fromHeight(44),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+        shape:
+            RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
       ),
     );
   }
@@ -448,10 +430,8 @@ class _SimilarRowState extends State<_SimilarRow> {
     if (found != null) {
       _future = AppServices.forType(widget.item.type)
           .getByGenre(found)
-          .then(
-            (list) =>
-                list.where((e) => e.id != widget.item.id).take(10).toList(),
-          );
+          .then((list) =>
+              list.where((e) => e.id != widget.item.id).take(10).toList());
     }
   }
 
