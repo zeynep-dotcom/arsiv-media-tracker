@@ -9,6 +9,7 @@ import 'package:arsiv_app/screens/auth/register_screen.dart';
 import 'package:arsiv_app/screens/home_shell.dart';
 import 'package:arsiv_app/screens/onboarding/genre_preference_screen.dart';
 import 'package:arsiv_app/screens/profile/profile_screen.dart';
+import 'package:arsiv_app/screens/profile/payment_screen.dart';
 import 'package:arsiv_app/services/auth_service.dart';
 import 'package:arsiv_app/services/collection_store.dart';
 import 'package:arsiv_app/services/library_store.dart';
@@ -147,8 +148,8 @@ void openProfile(BuildContext context, {AuthService? service}) {
           name: user.displayName ?? '',
           email: user.email ?? '',
           isPremium: plan.data == 'premium',
-          onUpgrade: () => ScaffoldMessenger.of(routeContext).showSnackBar(
-            const SnackBar(content: Text('Ödeme ekranı yakında.')),
+          onUpgrade: () => Navigator.of(routeContext).push(
+            MaterialPageRoute<void>(builder: (_) => const PaymentScreen()),
           ),
           onLogout: () async {
             await auth.logout();
