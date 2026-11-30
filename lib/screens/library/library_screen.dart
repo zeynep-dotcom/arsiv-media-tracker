@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:arsiv_app/core/theme/app_theme.dart';
 import 'package:arsiv_app/models/content_type.dart';
 import 'package:arsiv_app/models/library_entry.dart';
+import 'package:arsiv_app/screens/library/collections_tab.dart';
 import 'package:arsiv_app/services/library_store.dart';
 import 'package:arsiv_app/widgets/content_card.dart';
 import 'package:arsiv_app/widgets/poster_art.dart';
@@ -28,7 +29,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
   Widget build(BuildContext context) {
     final store = LibraryStore.instance;
     return DefaultTabController(
-      length: 4,
+      length: 5,
       child: SafeArea(
         bottom: false,
         child: Column(
@@ -54,35 +55,42 @@ class _LibraryScreenState extends State<LibraryScreen> {
                 Tab(text: 'Okunan'),
                 Tab(text: 'Oynanan'),
                 Tab(text: 'Favoriler'),
+                Tab(text: 'Koleksiyonlar'),
               ],
             ),
             const SizedBox(height: 10),
-            _ChipRow<LibraryStatus?>(
-              options: const [
-                null,
-                LibraryStatus.planned,
-                LibraryStatus.inProgress,
-                LibraryStatus.done,
-                LibraryStatus.dropped,
-              ],
-              selected: _status,
-              labelOf: (s) => switch (s) {
-                null => 'Tümü',
-                LibraryStatus.planned => 'Planlandı',
-                LibraryStatus.inProgress => 'Devam ediyor',
-                LibraryStatus.done => 'Tamamlandı',
-                LibraryStatus.dropped => 'Yarım kaldı',
-              },
-              onChanged: (s) => setState(() => _status = s),
-            ),
-            const SizedBox(height: 8),
-            _ChipRow<LibrarySort>(
-              leading: const Icon(Icons.sort,
-                  size: 18, color: AppColors.textSecondary),
-              options: LibrarySort.values,
-              selected: _sort,
-              labelOf: (s) => s.label,
-              onChanged: (s) => setState(() => _sort = s),
+            _HideOnCollectionsTab(
+              child: Column(
+                children: [
+                  _ChipRow<LibraryStatus?>(
+                    options: const [
+                      null,
+                      LibraryStatus.planned,
+                      LibraryStatus.inProgress,
+                      LibraryStatus.done,
+                      LibraryStatus.dropped,
+                    ],
+                    selected: _status,
+                    labelOf: (s) => switch (s) {
+                      null => 'Tümü',
+                      LibraryStatus.planned => 'Planlandı',
+                      LibraryStatus.inProgress => 'Devam ediyor',
+                      LibraryStatus.done => 'Tamamlandı',
+                      LibraryStatus.dropped => 'Yarım kaldı',
+                    },
+                    onChanged: (s) => setState(() => _status = s),
+                  ),
+                  const SizedBox(height: 8),
+                  _ChipRow<LibrarySort>(
+                    leading: const Icon(Icons.sort,
+                        size: 18, color: AppColors.textSecondary),
+                    options: LibrarySort.values,
+                    selected: _sort,
+                    labelOf: (s) => s.label,
+                    onChanged: (s) => setState(() => _sort = s),
+                  ),
+                ],
+              ),
             ),
             Expanded(
               child: ListenableBuilder(
@@ -93,6 +101,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
                     _EntryList(entries: _apply(store.readList())),
                     _EntryList(entries: _apply(store.playList())),
                     _EntryList(entries: _apply(store.favorites())),
+                    const CollectionsTab(),
                   ],
                 ),
               ),
@@ -100,6 +109,25 @@ class _LibraryScreenState extends State<LibraryScreen> {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Durum ve sıralama çipleri içerik listelerine aittir, koleksiyonlara değil.
+class _HideOnCollectionsTab extends StatelessWidget {
+  const _HideOnCollectionsTab({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final controller = DefaultTabController.of(context);
+    return AnimatedBuilder(
+      animation: controller,
+      child: child,
+      builder: (_, content) => controller.index == 4
+          ? const SizedBox.shrink()
+          : content!,
     );
   }
 }
