@@ -7,6 +7,7 @@ import 'package:arsiv_app/core/text_normalizer.dart';
 import 'package:arsiv_app/core/theme/app_theme.dart';
 import 'package:arsiv_app/models/content_item.dart';
 import 'package:arsiv_app/models/content_type.dart';
+import 'package:arsiv_app/screens/search/barcode_scan_screen.dart';
 import 'package:arsiv_app/services/app_services.dart';
 import 'package:arsiv_app/services/sample_data.dart';
 import 'package:arsiv_app/widgets/content_card.dart';
@@ -224,7 +225,15 @@ class _SearchScreenState extends State<SearchScreen> {
                 hintText: 'Film, kitap, oyun ya da tür ara',
                 prefixIcon: const Icon(Icons.search),
                 suffixIcon: _query.isEmpty
-                    ? null
+                    ? IconButton(
+                        icon: const Icon(Icons.qr_code_scanner),
+                        tooltip: 'Barkodla kitap bul',
+                        onPressed: () => Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) => const BarcodeScanScreen(),
+                          ),
+                        ),
+                      )
                     : IconButton(
                         icon: const Icon(Icons.close),
                         onPressed: () {
