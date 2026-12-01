@@ -6,8 +6,10 @@ import 'package:arsiv_app/models/content_item.dart';
 import 'package:arsiv_app/models/library_entry.dart';
 import 'package:arsiv_app/services/app_services.dart';
 import 'package:arsiv_app/services/library_store.dart';
+import 'package:arsiv_app/services/note_store.dart';
 import 'package:arsiv_app/widgets/add_to_collection_sheet.dart';
 import 'package:arsiv_app/widgets/content_row.dart';
+import 'package:arsiv_app/widgets/note_section.dart';
 import 'package:arsiv_app/widgets/poster_art.dart';
 import 'package:arsiv_app/widgets/type_badge.dart';
 
@@ -270,6 +272,29 @@ class _DetailScreenState extends State<DetailScreen> {
                         progress: entry.progress,
                         onChangeEnd: (value) =>
                             store.setProgress(item, value),
+                      ),
+                    ],
+                    if (inLibrary) ...[
+                      const SizedBox(height: 18),
+                      ListenableBuilder(
+                        listenable: NoteStore.instance,
+                        builder: (context, _) {
+                          final notes = NoteStore.instance;
+                          final note = notes.get(item.id);
+                          return NoteSection(
+                            key: ValueKey(item.id),
+                            itemId: item.id,
+                            inLibrary: inLibrary,
+                            text: note?.text,
+                            hasSpoiler: note?.hasSpoiler ?? false,
+                            onSave: (text, hasSpoiler) async {
+                              notes.save(item.id, text, hasSpoiler: hasSpoiler);
+                            },
+                            onDelete: () async {
+                              notes.delete(item.id);
+                            },
+                          );
+                        },
                       ),
                     ],
                     const SizedBox(height: 18),

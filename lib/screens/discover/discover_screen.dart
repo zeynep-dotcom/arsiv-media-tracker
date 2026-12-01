@@ -7,11 +7,13 @@ import 'package:arsiv_app/models/content_item.dart';
 import 'package:arsiv_app/models/content_type.dart';
 import 'package:arsiv_app/services/app_services.dart';
 import 'package:arsiv_app/services/library_store.dart';
+import 'package:arsiv_app/services/goal_store.dart';
 import 'package:arsiv_app/services/recommendation_service.dart';
 import 'package:arsiv_app/services/sample_data.dart';
 import 'package:arsiv_app/services/user_preferences.dart';
 import 'package:arsiv_app/widgets/content_card.dart';
 import 'package:arsiv_app/widgets/content_row.dart';
+import 'package:arsiv_app/widgets/goal_card.dart';
 import 'package:arsiv_app/widgets/poster_art.dart';
 import 'package:arsiv_app/widgets/type_filter_bar.dart';
 
@@ -118,6 +120,10 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
                     _FeaturedCard(item: snapshot.data ?? SampleData.featured),
               ),
             ),
+            const Padding(
+              padding: EdgeInsets.fromLTRB(16, 16, 16, 0),
+              child: _AnnualGoalCard(),
+            ),
             if (_show(ContentType.film))
               AsyncContentRow(
                 title: 'Popüler Filmler',
@@ -143,6 +149,32 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Store kütüphane değişikliklerini de bildirir; tamamlananlar anında yansır.
+class _AnnualGoalCard extends StatelessWidget {
+  const _AnnualGoalCard();
+
+  @override
+  Widget build(BuildContext context) {
+    final goals = GoalStore.instance;
+    return ListenableBuilder(
+      listenable: goals,
+      builder: (context, _) {
+        final year = DateTime.now().year;
+        final goal = goals.get(year);
+        return GoalCard(
+          year: year,
+          type: goal?.type ?? ContentType.book,
+          target: goal?.target,
+          completed: goals.progress(year),
+          onSave: (type, target) async {
+            goals.set(year, type, target);
+          },
+        );
+      },
     );
   }
 }
