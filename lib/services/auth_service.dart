@@ -95,6 +95,14 @@ class AuthService {
   CollectionReference<Map<String, dynamic>> collectionsOf(String uid) =>
       _firestore.collection('users').doc(uid).collection('collections');
 
+  /// Kullanıcının notları: users/{uid}/notes.
+  CollectionReference<Map<String, dynamic>> notesOf(String uid) =>
+      _firestore.collection('users').doc(uid).collection('notes');
+
+  /// Kullanıcının yıllık hedefleri: users/{uid}/goals.
+  CollectionReference<Map<String, dynamic>> goalsOf(String uid) =>
+      _firestore.collection('users').doc(uid).collection('goals');
+
   /// users/{uid} belgesindeki üyelik planı ("free" ya da "premium").
   Future<String> fetchPlan() async {
     final user = _auth.currentUser;

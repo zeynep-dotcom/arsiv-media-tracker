@@ -8,8 +8,11 @@ import 'package:mock_exceptions/mock_exceptions.dart';
 import 'package:arsiv_app/core/auth_gate.dart';
 import 'package:arsiv_app/core/theme/app_theme.dart';
 import 'package:arsiv_app/services/auth_service.dart';
+import 'package:arsiv_app/models/content_type.dart';
 import 'package:arsiv_app/services/collection_store.dart';
+import 'package:arsiv_app/services/goal_store.dart';
 import 'package:arsiv_app/services/library_store.dart';
+import 'package:arsiv_app/services/note_store.dart';
 import 'package:arsiv_app/services/sample_data.dart';
 
 void main() {
@@ -22,6 +25,8 @@ void main() {
   tearDown(() {
     LibraryStore.instance.stop();
     CollectionStore.instance.stop();
+    NoteStore.instance.stop();
+    GoalStore.instance.stop();
   });
 
   void createService({bool signedIn = false}) {
@@ -233,5 +238,31 @@ void main() {
     await service.logout();
     await tester.pumpAndSettle();
     expect(collections.collections, isEmpty);
+  });
+
+  testWidgets('giriş yapınca not ve hedef yazılır, çıkışta boşalır',
+      (tester) async {
+    createService(signedIn: true);
+    await pumpGate(tester);
+
+    final notes = NoteStore.instance;
+    final goals = GoalStore.instance;
+    final film = SampleData.films.first;
+    await tester.runAsync(() async {
+      notes.save(film.id, 'Harika');
+      goals.set(2026, ContentType.book, 20);
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+    });
+    final note = await tester.runAsync(
+        () => firestore.doc('users/akif-uid/notes/${film.id}').get());
+    final goal = await tester
+        .runAsync(() => firestore.doc('users/akif-uid/goals/2026').get());
+    expect(note?.data()?['text'], 'Harika');
+    expect(goal?.data()?['target'], 20);
+
+    await service.logout();
+    await tester.pumpAndSettle();
+    expect(notes.get(film.id), isNull);
+    expect(goals.get(2026), isNull);
   });
 }

@@ -7,6 +7,7 @@ import 'package:arsiv_app/models/content_item.dart';
 import 'package:arsiv_app/models/content_type.dart';
 import 'package:arsiv_app/models/library_entry.dart';
 import 'package:arsiv_app/services/collection_store.dart';
+import 'package:arsiv_app/services/note_store.dart';
 import 'package:arsiv_app/services/save_errors.dart';
 
 /// Kütüphanem'deki sıralama seçenekleri.
@@ -115,11 +116,12 @@ class LibraryStore extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Kütüphaneden siler; içerik bütün koleksiyonlardan da çıkar.
+  /// Kütüphaneden siler; içerik bütün koleksiyonlardan çıkar, notu da silinir.
   void remove(ContentItem item) {
     _entries.remove(item.id);
     _delete(item.id);
     CollectionStore.instance.removeEverywhere(item.id);
+    NoteStore.instance.delete(item.id);
     notifyListeners();
   }
 
