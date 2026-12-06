@@ -4,12 +4,12 @@ import 'package:flutter/material.dart';
 
 import 'package:arsiv_app/core/theme/app_theme.dart';
 import 'package:arsiv_app/models/content_type.dart';
-import 'package:arsiv_app/models/library_entry.dart';
 import 'package:arsiv_app/services/library_store.dart';
+import 'package:arsiv_app/services/stats_service.dart';
 import 'package:arsiv_app/widgets/section_card.dart';
 
 /// 04 · İstatistik: kullanıcının kütüphanesinden hesaplanır.
-/// Firestore bağlanınca aynı hesaplar kalıcı kayıtlar üzerinden yapılacak.
+/// Hesapların hepsi [StatsService]'te; bu ekran yalnızca sonucu çizer.
 class StatsScreen extends StatelessWidget {
   const StatsScreen({super.key});
 
@@ -35,6 +35,7 @@ class StatsScreen extends StatelessWidget {
         listenable: store,
         builder: (context, _) {
           final entries = store.entries;
+          final stats = StatsService.compute(entries);
           return ListView(
             padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
             children: [
@@ -56,13 +57,8 @@ class StatsScreen extends StatelessWidget {
                     if (type != ContentType.film) const SizedBox(width: 10),
                     Expanded(
                       child: _StatTile(
-                        value:
-                            entries.where((e) => e.item.type == type).length,
-                        done: entries
-                            .where((e) =>
-                                e.item.type == type &&
-                                e.status == LibraryStatus.done)
-                            .length,
+                        value: stats.byType[type]!.total,
+                        done: stats.byType[type]!.done,
                         label: type.label,
                         color: AppColors.forType(type),
                       ),
@@ -85,12 +81,12 @@ class StatsScreen extends StatelessWidget {
               else ...[
                 SectionCard(
                   title: 'Aylık tamamlanan',
-                  child: _monthlyChart(entries),
+                  child: _monthlyChart(stats),
                 ),
                 const SizedBox(height: 12),
                 SectionCard(
                   title: 'Favori türler',
-                  child: _genreChart(entries),
+                  child: _genreChart(stats),
                 ),
               ],
             ],
@@ -100,21 +96,9 @@ class StatsScreen extends StatelessWidget {
     );
   }
 
-  /// Son 6 ayda tamamlanan içerik sayısı.
-  Widget _monthlyChart(List<LibraryEntry> entries) {
-    final now = DateTime.now();
-    final months = List.generate(
-        6, (i) => DateTime(now.year, now.month - 5 + i));
-    final values = [
-      for (final m in months)
-        entries
-            .where((e) =>
-                e.completedAt != null &&
-                e.completedAt!.year == m.year &&
-                e.completedAt!.month == m.month)
-            .length,
-    ];
-    if (values.every((v) => v == 0)) {
+  /// Aylara göre tamamlanan içerik sayısı (dönem "Tümü": son 6 ay).
+  Widget _monthlyChart(LibraryStats stats) {
+    if (stats.monthlyIsEmpty) {
       return const Text(
         'Henüz tamamlanan içerik yok. Detay ekranında durumu "Bitti" yap.',
         style: TextStyle(color: AppColors.textSecondary, height: 1.5),
@@ -123,34 +107,23 @@ class StatsScreen extends StatelessWidget {
     return SizedBox(
       height: 170,
       child: _BarChart(
-        labels: [for (final m in months) _monthNames[m.month - 1]],
-        values: values,
+        labels: [for (final m in stats.monthly) _monthNames[m.month - 1]],
+        values: [for (final m in stats.monthly) m.count],
       ),
     );
   }
 
   /// Kütüphanedeki içeriklerin türlerine göre dağılımı (ilk 4 + Diğer).
-  Widget _genreChart(List<LibraryEntry> entries) {
-    final counts = <String, int>{};
-    for (final e in entries) {
-      for (final g in e.item.genres) {
-        counts[g] = (counts[g] ?? 0) + 1;
-      }
-    }
-    if (counts.isEmpty) {
+  Widget _genreChart(LibraryStats stats) {
+    if (stats.genres.isEmpty) {
       return const Text('Tür bilgisi yok.',
           style: TextStyle(color: AppColors.textSecondary));
     }
-    final sorted = counts.entries.toList()
-      ..sort((a, b) => b.value.compareTo(a.value));
-    final total = sorted.fold<int>(0, (s, e) => s + e.value);
-    final top = sorted.take(4).toList();
-    final rest = sorted.skip(4).fold<int>(0, (s, e) => s + e.value);
-
+    final top = stats.topGenres(4);
+    final total = top.fold<int>(0, (s, g) => s + g.count);
     final genres = <_Genre>[
       for (var i = 0; i < top.length; i++)
-        _Genre(top[i].key, top[i].value, _genreColors[i]),
-      if (rest > 0) _Genre('Diğer', rest, _genreColors[4]),
+        _Genre(top[i].name, top[i].count, _genreColors[i]),
     ];
 
     return Row(
