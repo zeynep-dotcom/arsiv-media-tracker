@@ -7,6 +7,8 @@ import 'package:arsiv_app/models/content_type.dart';
 import 'package:arsiv_app/services/library_store.dart';
 import 'package:arsiv_app/services/stats_service.dart';
 import 'package:arsiv_app/widgets/section_card.dart';
+import 'package:arsiv_app/widgets/stats/gaming_card.dart';
+import 'package:arsiv_app/widgets/stats/rating_histogram.dart';
 
 /// 04 · İstatistik: kullanıcının kütüphanesinden hesaplanır.
 /// Hesapların hepsi [StatsService]'te; bu ekran yalnızca sonucu çizer.
@@ -87,6 +89,17 @@ class StatsScreen extends StatelessWidget {
                 SectionCard(
                   title: 'Favori türler',
                   child: _genreChart(stats),
+                ),
+                // Hafta 6 · Enes: puan dağılımı ve oyun kartı.
+                const SizedBox(height: 12),
+                SectionCard(
+                  title: 'Puan dağılımı',
+                  child: RatingHistogram(stats: stats),
+                ),
+                const SizedBox(height: 12),
+                SectionCard(
+                  title: 'Oyunlar',
+                  child: GamingCard(entries: stats.entries),
                 ),
               ],
             ],
