@@ -39,11 +39,21 @@ class RawgService implements ContentService {
     return _fetch({'search': q, 'search_precise': 'true'}, page: page);
   }
 
+  /// Türe göre oyunlar (Hafta 7 · Bu içerikten keşfet için de kullanılır).
+  ///
+  /// [Genre.rawgParam] RAWG'da o karşılığın tür mü (genres) etiket mi (tags)
+  /// olduğunu söyler. Dönen her oyun, kendi RAWG verisinde bu tür/etiketi
+  /// taşıyorsa listede kalır ve [ContentItem.genres] içinde [Genre.label]
+  /// görünür. RAWG filtreyi yok sayıp genel liste döndürse bile sorgulanan
+  /// tür oyuna eklenmez; kanıtı olmayan oyun elenir.
   @override
-  Future<List<ContentItem>> getByGenre(Genre genre, {int page = 1}) => _fetch(
-        {genre.rawgParam: genre.rawgValue, 'ordering': '-added'},
-        page: page,
-      );
+  Future<List<ContentItem>> getByGenre(Genre genre, {int page = 1}) async {
+    final items = await _fetch(
+      {genre.rawgParam: genre.rawgValue, 'ordering': '-added'},
+      page: page,
+    );
+    return items.where((item) => item.genres.contains(genre.label)).toList();
+  }
 
   /// Detay ekranı açılınca /api/games/{id} ile oyunun tam bilgisini çeker:
   /// açıklama (description_raw), ortalama oynama süresi (playtime, saat)
@@ -151,8 +161,8 @@ class RawgService implements ContentService {
       type: ContentType.game,
       title: name,
       year: parseYear(raw['released'] as String?),
-      rating: rating5 * 2, // 5'lik puanı 10'luğa çevir
-      genres: shownGenres.isEmpty ? const ['Oyun'] : shownGenres,
+      rating: ratingOutOf10(rating5),
+      genres: withThemeLabels(shownGenres, raw),
       description: shownGenres.isEmpty
           ? 'RAWG oyun kaydı.'
           : '${shownGenres.join(' ve ')} türünde bir oyun.',
@@ -161,5 +171,50 @@ class RawgService implements ContentService {
       backdropUrl: image,
       artColors: fallbackColors('rawg_$id'),
     );
+  }
+
+  /// RAWG koşulu gereği oyun sonucu gösteren her ekranda görünecek kaynak
+  /// notu (Hafta 7 · sonuç ekranı oyun hedefinde bunu gösterir).
+  static const attribution = 'Oyun verileri RAWG (rawg.io) kaynaklıdır.';
+
+  /// RAWG puanı 0-5 ölçeğindedir (`rating`; `rating_top` ölçek değil, en
+  /// çok verilen oydur). Ortak model 0-10 kullanır: ikiyle çarpılır ve
+  /// 0-10 aralığına sıkıştırılır. Puan yoksa ya da hiç oy yoksa RAWG 0
+  /// döndürür; 0 "puan yok" demektir ([ContentItem.hasRating] false olur).
+  static double ratingOutOf10(num? rating5) {
+    final value = (rating5 ?? 0).toDouble();
+    if (value.isNaN || value <= 0) return 0;
+    return (value * 2).clamp(0, 10).toDouble();
+  }
+
+  /// Ortak tür tablosundaki (GenreMap) karşılıklardan, oyunun kendi RAWG
+  /// verisinde gerçekten bulunanların etiketleri: "Savaş" yalnızca oyunun
+  /// `tags` listesinde `war` varsa, "Macera" yalnızca `genres` listesinde
+  /// `adventure` varsa döner. Sorgu parametresine bakılmaz; kanıt oyunun
+  /// kendisidir.
+  static List<String> themeLabels(Map<dynamic, dynamic> raw) {
+    final labels = <String>[];
+    for (final genre in GenreMap.all) {
+      final list = raw[genre.rawgParam];
+      if (list is! List) continue;
+      final found = list.any((e) => e is Map && e['slug'] == genre.rawgValue);
+      if (found && !labels.contains(genre.label)) labels.add(genre.label);
+    }
+    return labels;
+  }
+
+  /// Kartta görünen ilk iki RAWG türünün ardına, oyunun verisiyle
+  /// doğrulanmış ortak tür etiketlerini ([themeLabels]) ekler. Böylece öneri
+  /// motoru "Seçtiğin filmle ortak Savaş temasında" diyebilir; etiket
+  /// gerçekten oyunda olduğu için gerekçe veriye dayanır.
+  static List<String> withThemeLabels(
+    List<String> shown,
+    Map<dynamic, dynamic> raw,
+  ) {
+    final result = [...shown];
+    for (final label in themeLabels(raw)) {
+      if (!result.contains(label)) result.add(label);
+    }
+    return result.isEmpty ? const ['Oyun'] : result;
   }
 }

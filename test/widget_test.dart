@@ -135,7 +135,7 @@ void main() {
       expect(GenreMap.match('Bilim kurgu')?.tmdbId, 878);
       expect(GenreMap.match('Dram')?.tmdbId, 18);
       expect(GenreMap.match('gerilim')?.booksSubject, 'thriller');
-      expect(GenreMap.all.length, 9);
+      expect(GenreMap.all.length, 10);
       expect(GenreMap.match('Harry Potter'), isNull);
     });
   });
@@ -261,7 +261,7 @@ void main() {
       expect(detail.lengthLabel, '896 sayfa');
       expect(detail.description, 'Tam açıklama');
       expect(detail.rating, 8.0);
-      expect(detail.genres, ['Science Fiction']);
+      expect(detail.genres, ['Science Fiction', 'Bilim kurgu']);
       expect(detail.imageUrl, 'https://books.google.com/l.jpg');
       expect(detail.title, 'Dune'); // değişmeyen alanlar korunur
     });
@@ -488,6 +488,10 @@ void main() {
               'genres': [
                 {'name': 'Action', 'slug': 'action'},
               ],
+              // Hafta 7: getByGenre yalnızca etiketi gerçekten taşıyan oyunu döndürür.
+              'tags': [
+                {'name': 'Horror', 'slug': 'horror'},
+              ],
               'parent_platforms': [
                 {
                   'platform': {'name': 'PC'},
@@ -508,7 +512,7 @@ void main() {
       expect(game.type, ContentType.game);
       expect(game.year, 2023);
       expect(game.rating, closeTo(8.4, 0.001));
-      expect(game.genres, ['Aksiyon']);
+      expect(game.genres, ['Aksiyon', 'Korku']);
       expect(game.meta, 'PC · PlayStation');
       expect(game.imageUrl, 'https://media.rawg.io/x.jpg');
     });

@@ -3,6 +3,9 @@
 /// TMDB türleri sayı kimliğiyle, Google Books konularla (subject), RAWG ise
 /// tür (genres) ya da etiketle (tags) arar. RAWG değerleri Enes tarafından
 /// /api/tags/{slug} ve /api/genres/{slug} istekleriyle doğrulandı.
+/// Hafta 7 (2026-12-07) canlı kontrol: Savaş → tags=war, Bilim kurgu →
+/// tags=sci-fi (RAWG'da ikisi de tür değil etikettir), Macera →
+/// genres=adventure (etiket olarak yok). Kanıt: docs/hafta7/rawg_kesif_kaniti.md
 class Genre {
   const Genre({
     required this.label,
@@ -98,6 +101,18 @@ class GenreMap {
       booksSubject: 'thriller',
       rawgParam: 'tags',
       rawgValue: 'thriller',
+    ),
+    // Hafta 7 · "Bu içerikten keşfet" demosunun üç türünden biri.
+    // RAWG sütunu Enes: /api/tags/war (id 70) doğrulandı; RAWG'da "war"
+    // türü yok, yalnızca etiket. TMDB (Ali Kağan) ve Google Books
+    // (Abdulkadir) sütunları ilgili sahiplerce doğrulanacak.
+    Genre(
+      label: 'Savaş',
+      aliases: ['savaş', 'savas', 'war'],
+      tmdbId: 10752,
+      booksSubject: 'war stories',
+      rawgParam: 'tags',
+      rawgValue: 'war',
     ),
   ];
 

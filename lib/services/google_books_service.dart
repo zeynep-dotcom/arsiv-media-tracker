@@ -68,22 +68,75 @@ class GoogleBooksService implements ContentService {
     return _fetch({'q': 'intitle:$q'}, page: page);
   }
 
-  /// Konu sorgusu bazı bölgelerde boş dönüyor; sırayla konu, İngilizce tür
-  /// adı ve Türkçe tür adıyla dener.
+   /// Tür araması (Hafta 7 tür kanıtı kuralıyla).
+  ///
+  /// Önce konu filtresi denenir (`subject:"war stories"`); bu filtre canlı
+  /// denemeyle doğrulandığı için (docs/hafta7/books_kesif_kaniti.md) buradan
+  /// gelen her kitaba GenreMap etiketi ("Savaş") yazılır. Konu sorgusu boş
+  /// dönerse eski yedek sorgular (düz kelime) denenir; bu kitaplara tür
+  /// etiketi yazılmaz, yalnızca kendi kategorisi türü taşıyorsa etiketlenir.
   @override
   Future<List<ContentItem>> getByGenre(Genre genre, {int page = 1}) async {
+    final subject = subjectQuery(genre);
+    String? query;
+    List<ContentItem> items;
     if (page <= 1) {
-      final (query, items) = await _firstNonEmpty([
-        'subject:${genre.booksSubject}',
+      (query, items) = await _firstNonEmpty([
+        subject,
         genre.booksSubject,
         genre.label,
       ]);
       if (query != null) _genreQueries[genre.label] = query;
-      return items;
+    } else {
+      query = _genreQueries[genre.label] ?? subject;
+      items = await _fetch({'q': query}, page: page);
     }
-    final q = _genreQueries[genre.label] ?? 'subject:${genre.booksSubject}';
-    return _fetch({'q': q}, page: page);
+    if (query != subject) return items;
+    return [
+      for (final item in items)
+        item.copyWith(
+          genres: withLabels(
+            item.genres.where((g) => g != 'Kitap').toList(),
+            [genre.label],
+          ),
+        ),
+    ];
   }
+
+  /// Konu filtresi; birden çok kelimeli konular tırnakla aranır
+  /// (`subject:science fiction` "science" konusu + "fiction" kelimesi olurdu).
+  static String subjectQuery(Genre genre) {
+    final s = genre.booksSubject;
+    return s.contains(' ') ? 'subject:"$s"' : 'subject:$s';
+  }
+
+  /// Kitabın kendi kategorilerinden kanıtlanan GenreMap etiketleri:
+  /// "Adventure stories" → Macera, "Fiction / War & Military" → Savaş.
+  /// Yalnızca "Fiction" gibi genel kategoriler etiket üretmez.
+  static List<String> categoryLabels(List<String> categories) {
+    final text = ' ${categories.map(_words).join(' ')} ';
+    return [
+      for (final genre in GenreMap.all)
+        if ([genre.booksSubject, ...genre.aliases]
+            .any((term) => text.contains(' ${_words(term)} ')))
+          genre.label,
+    ];
+  }
+
+  static String _words(String s) => GenreMap.normalize(s)
+      .replaceAll(RegExp(r'[^a-z0-9çğıöşü]+'), ' ')
+      .trim();
+
+  /// [genres]'in sonuna, olmayan [labels]'ı ekler; ikisi de boşsa "Kitap".
+  static List<String> withLabels(List<String> genres, Iterable<String> labels) {
+    final result = [...genres];
+    for (final label in labels) {
+      if (!result.contains(label)) result.add(label);
+    }
+    return result.isEmpty ? const ['Kitap'] : result;
+  }
+
+  static bool _isGenreLabel(String g) => GenreMap.all.any((x) => x.label == g);
 
   /// Detay ekranı için /books/v1/volumes/{id} isteğiyle tam açıklamayı,
   /// yazarları, sayfa sayısını ve daha büyük kapağı getirir.
@@ -101,7 +154,16 @@ class GoogleBooksService implements ContentService {
     final pageCount = (info['pageCount'] as num?)?.toInt();
     final rating5 = (info['averageRating'] as num?)?.toDouble();
     final description = info['description'] as String?;
-    final genres = _detailGenres(_strings(info['categories']));
+       // Detaydaki kategoriler daha ayrıntılı; keşiften gelen tür etiketi
+    // ("Savaş") Detay'a girince kaybolmasın.
+    final categories = _strings(info['categories']);
+    final detail = _detailGenres(categories);
+    final labels = {
+      ...item.genres.where(_isGenreLabel),
+      ...categoryLabels(categories),
+    };
+    final genres =
+       detail.isEmpty && labels.isEmpty ? <String>[] : withLabels(detail, labels);
 
     return item.copyWith(
       description: description == null || description.trim().isEmpty
@@ -215,9 +277,7 @@ class GoogleBooksService implements ContentService {
       title: title,
       year: parseYear(info['publishedDate'] as String?),
       rating: rating5 == null ? 0 : rating5 * 2, // 5'lik puanı 10'luğa çevir
-      genres: categories.isEmpty
-          ? const ['Kitap']
-          : categories.take(2).toList(),
+       genres: withLabels(categories.take(2).toList(), categoryLabels(categories)),
       description: _cleanDescription(info['description'] as String?),
       meta: metaParts.isEmpty ? 'Yazar bilgisi yok' : metaParts.join(' · '),
       imageUrl: _coverUrl(info['imageLinks']),
