@@ -9,6 +9,8 @@ import 'package:arsiv_app/models/content_item.dart';
 import 'package:arsiv_app/models/content_type.dart';
 import 'package:arsiv_app/services/app_services.dart';
 import 'package:arsiv_app/services/sample_data.dart';
+import 'package:arsiv_app/services/recent_search_store.dart';
+import 'package:arsiv_app/widgets/recent_searches.dart';
 import 'package:arsiv_app/widgets/content_card.dart';
 import 'package:arsiv_app/widgets/type_filter_bar.dart';
 
@@ -40,6 +42,7 @@ class _SearchScreenState extends State<SearchScreen> {
   void initState() {
     super.initState();
     // Açılışta API'lerden popüler içerikleri getir (ilk çizimden sonra).
+    RecentSearchStore.instance.load();
     _loading = true;
     Future.microtask(() => _run(''));
   }
@@ -67,6 +70,16 @@ class _SearchScreenState extends State<SearchScreen> {
   void _searchGenre(Genre genre) {
     _controller.text = genre.label;
     _onQueryChanged(genre.label);
+  }
+  
+  /// Klavyede "Ara"ya basılınca arama son aramalara kaydedilir.
+  void _remember(String value) => RecentSearchStore.instance.add(value);
+
+  /// Son aramalardan birine dokununca arama tekrar yapılır ve başa çıkar.
+  void _searchRecent(String query) {
+    _controller.text = query;
+    _onQueryChanged(query);
+    _remember(query);
   }
 
   /// Yazmayı bırakınca 500 ms sonra API'lere sorar; her harfte istek atmaz.
@@ -170,6 +183,7 @@ class _SearchScreenState extends State<SearchScreen> {
             child: TextField(
               controller: _controller,
               onChanged: _onQueryChanged,
+              onSubmitted: _remember,
               textInputAction: TextInputAction.search,
               decoration: InputDecoration(
                 hintText: 'Film, kitap, oyun ya da tür ara',
@@ -202,6 +216,24 @@ class _SearchScreenState extends State<SearchScreen> {
           ),
           const SizedBox(height: 12),
           TypeFilterBar(selected: _filter, onChanged: _onFilterChanged),
+                    if (_query.trim().length < 2)
+            ConstrainedBox(
+              // 10 arama küçük ekranda taşmasın; liste kendi içinde kayar.
+              constraints: BoxConstraints(
+                maxHeight: MediaQuery.sizeOf(context).height * 0.3,
+              ),
+              child: SingleChildScrollView(
+                child: ListenableBuilder(
+                  listenable: RecentSearchStore.instance,
+                  builder: (context, _) => RecentSearches(
+                    searches: RecentSearchStore.instance.items,
+                    onTap: _searchRecent,
+                    onRemove: RecentSearchStore.instance.remove,
+                    onClear: RecentSearchStore.instance.clear,
+                  ),
+                ),
+              ),
+            ),
           if (_query.trim().isEmpty) ...[
             const Padding(
               padding: EdgeInsets.fromLTRB(16, 14, 16, 6),
