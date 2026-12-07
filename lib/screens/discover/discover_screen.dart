@@ -13,6 +13,7 @@ import 'package:arsiv_app/services/user_preferences.dart';
 import 'package:arsiv_app/widgets/content_card.dart';
 import 'package:arsiv_app/widgets/content_row.dart';
 import 'package:arsiv_app/widgets/poster_art.dart';
+import 'package:arsiv_app/widgets/tonight_sheet.dart';
 import 'package:arsiv_app/widgets/type_filter_bar.dart';
 
 /// 01 · Keşfet: haftanın önerisi + film, kitap, oyun satırları.
@@ -117,6 +118,11 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
                 builder: (context, snapshot) =>
                     _FeaturedCard(item: snapshot.data ?? SampleData.featured),
               ),
+            ),
+            // Hafta 8 · Ali Kağan: "Bu akşam ne izlesem?" hızlı öneri paneli.
+            const Padding(
+              padding: EdgeInsets.fromLTRB(16, 12, 16, 0),
+              child: TonightTriggerButton(),
             ),
             if (_show(ContentType.film))
               AsyncContentRow(
