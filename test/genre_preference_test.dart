@@ -42,12 +42,12 @@ void main() {
       );
     }
 
-    testWidgets('9 tür görünür, 3 seçilmeden Devam kapalıdır', (tester) async {
+    testWidgets('10 tür görünür, 3 seçilmeden Devam kapalıdır', (tester) async {
       List<String>? saved;
       await pump(tester, onSave: (g) async => saved = g);
 
       expect(find.text('Hangi türleri seversin?'), findsOneWidget);
-      expect(find.byType(FilterChip), findsNWidgets(9));
+      expect(find.byType(FilterChip), findsNWidgets(10));
       expect(enabled(tester), isFalse);
 
       await tester.tap(find.text('Gerilim'));
