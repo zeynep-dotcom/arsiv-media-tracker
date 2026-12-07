@@ -128,6 +128,32 @@ Dizinin Detay ekranında sezon sayısını, bölüm sayısını, türlerini ve �
 
 **Kütüphaneme Ekle** ile diziyi ekleyebilirsin. Dizilerde ilerleme bölüm olarak tutulur, örneğin "12 / 24 bölüm".
 
+## 2.7 Bitirdiğin bir içerikten keşfetmek
+Örnek sorular: Bitirdiğim filme benzer kitap nasıl bulurum? | Bu içerikten keşfet nasıl kullanılır? | Bir oyuna göre film önerisi alabilir miyim?
+
+<!-- DURUM: Hafta 7'de ekleniyor (seçim ekranı Ece, sonuç ekranı Emir, motor Ahmet #41). -->
+<!-- ekran görüntüsü: Bu içerikten keşfet seçim ekranı -->
+
+Keşfet'te **Bu içerikten keşfet**'e dokun. Listede kütüphanende **Tamamlandı** olan film, kitap ve oyunların görünür; birini seç.
+
+**Ne keşfetmek istersin?** bölümünden başka bir alan seç: film için Kitap ya da Oyun, kitap için Film ya da Oyun, oyun için Film ya da Kitap. Sonra **Önerileri bul**'a dokun.
+
+Sonuç ekranında seçtiğin içerikle ortak türü olan en fazla 6 öneri görünür. Kütüphanende olanlar önerilmez. Başka bir seçim için **Seçimi değiştir**'e dokun.
+
+Listede içerik yoksa önce bir içeriğin durumunu **Bitti** yap.
+
+## 2.8 Keşif önerisinin nedenini görmek
+Örnek sorular: Bu içerik neden önerildi? | Önerinin nedenini nerede görürüm? | Neden hiç öneri çıkmadı?
+
+<!-- DURUM: Hafta 7'de ekleniyor (sonuç ekranı Emir, motor Ahmet #41). -->
+<!-- ekran görüntüsü: Neden önerildi? -->
+
+Sonuç ekranında bir kartın **Neden önerildi?** düğmesine dokun. Önerinin, seçtiğin içerikle hangi ortak türü taşıdığı yazar; örneğin "Seçtiğin filmle ortak Savaş temasında."
+
+Öneriler yalnızca seçtiğin içeriğin türlerine göre gelir; diğer kayıtların ya da verdiğin puan bunu etkilemez. Kartın **Detay** düğmesiyle içeriği açıp kütüphanene ekleyebilirsin.
+
+Hiç öneri çıkmazsa başka bir içerik ya da alan seç. Bağlantı sorunu varsa **Tekrar dene**'ye dokun.
+
 # 3 Detay ve kütüphane
 
 ## 3.1 Detay ekranında neler var
