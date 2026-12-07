@@ -261,7 +261,7 @@ void main() {
       expect(detail.lengthLabel, '896 sayfa');
       expect(detail.description, 'Tam açıklama');
       expect(detail.rating, 8.0);
-      expect(detail.genres, ['Science Fiction']);
+      expect(detail.genres, ['Science Fiction', 'Bilim kurgu']);
       expect(detail.imageUrl, 'https://books.google.com/l.jpg');
       expect(detail.title, 'Dune'); // değişmeyen alanlar korunur
     });

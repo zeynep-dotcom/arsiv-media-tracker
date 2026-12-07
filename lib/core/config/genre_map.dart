@@ -110,7 +110,7 @@ class GenreMap {
       label: 'Savaş',
       aliases: ['savaş', 'savas', 'war'],
       tmdbId: 10752,
-      booksSubject: 'war',
+      booksSubject: 'war stories',
       rawgParam: 'tags',
       rawgValue: 'war',
     ),
