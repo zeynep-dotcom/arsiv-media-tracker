@@ -3,6 +3,8 @@ import 'dart:math' as math;
 import 'package:arsiv_app/core/config/genre_map.dart';
 import 'package:arsiv_app/models/content_item.dart';
 import 'package:arsiv_app/models/content_type.dart';
+import 'package:arsiv_app/models/discovery_request.dart';
+import 'package:arsiv_app/models/discovery_result.dart';
 import 'package:arsiv_app/models/library_entry.dart';
 import 'package:arsiv_app/services/app_services.dart';
 
@@ -185,5 +187,134 @@ class RecommendationService {
       exclude: {for (final e in library) e.item.id},
     );
     return weeklyPick(ranked, now: now);
+  }
+
+  // ---------------------------------------------------------------------
+  // Hafta 7 · "Bu içerikten keşfet": seçilen tek kaynaktan öneri.
+  // ---------------------------------------------------------------------
+
+  /// "Bu içerikten keşfet" sonucunda en fazla kaç öneri döner.
+  static const int discoveryLimit = 6;
+
+  /// [source]'un ortak tür tablosundaki türleri, kaynaktaki sırayla.
+  static List<Genre> sourceGenres(ContentItem source) {
+    final result = <Genre>[];
+    for (final raw in source.genres) {
+      final label = canonical(raw);
+      if (label == null) continue;
+      final genre = GenreMap.match(label);
+      if (genre != null && !result.contains(genre)) result.add(genre);
+    }
+    return result;
+  }
+
+  /// Kullanıcının seçtiği tek kaynaktan hedef alanda öneri üretir.
+  ///
+  /// Kurallar (docs/hafta7/kesif_sozlesmesi.md):
+  /// - Yalnızca kaynağın kendi türleri kullanılır; kullanıcının genel zevk
+  ///   profili, tür tercihleri ya da puanları gerekçeye karışmaz.
+  /// - Adaylar hedef alanın servisinden, kaynağın her türü için
+  ///   `getByGenre` ile toplanır.
+  /// - Tür kanıtı: aday ancak kendi tür listesinde (ContentItem.genres)
+  ///   kaynakla ortak bir tür varsa kabul edilir. Sorgulanan tür adaya
+  ///   etiket olarak eklenmez; servis kanıtladığı türü kendisi yazar.
+  /// - [libraryIds] (kütüphanedeki her durum), [hiddenIds], kaynağın
+  ///   kendisi, hedef alandan olmayanlar ve tekrarlar elenir.
+  /// - Puan: 0,7 × (ortak tür sayısı / kaynağın tür sayısı) +
+  ///   0,3 × API puanı / 10. API puanı yoksa (0) o kısım 0 sayılır; aday
+  ///   elenmez, yalnızca geride kalır.
+  /// - Eşitlikte sıra: ortak tür sayısı, API puanı, ad (Türkçe karakterden
+  ///   bağımsız), kimlik. Aynı girdi her zaman aynı sırayı verir.
+  /// - En fazla [discoveryLimit] öneri döner.
+  ///
+  /// Bir türün isteği hata verirse diğer türlerin sonuçlarıyla devam edilir;
+  /// hepsi hata verirse [DiscoveryStatus.serviceError] döner.
+  static Future<DiscoveryResult> recommendFrom(
+    DiscoveryRequest request, {
+    Set<String> libraryIds = const {},
+    Set<String> hiddenIds = const {},
+  }) async {
+    final source = request.sourceItem;
+    final genres = sourceGenres(source);
+    final genreLabels = [for (final g in genres) g.label];
+    if (genres.isEmpty) {
+      return DiscoveryResult(
+        request: request,
+        status: DiscoveryStatus.genreNotFound,
+      );
+    }
+
+    final service = AppServices.forType(request.targetType);
+    final outcomes = await Future.wait([
+      for (final genre in genres)
+        service
+            .getByGenre(genre)
+            .then<(List<ContentItem>, Object?)>((items) => (items, null))
+            .catchError((Object e) => (const <ContentItem>[], e as Object?)),
+    ]);
+    if (outcomes.every((o) => o.$2 != null)) {
+      return DiscoveryResult(
+        request: request,
+        status: DiscoveryStatus.serviceError,
+        sourceGenres: genreLabels,
+        errorMessage: '${outcomes.first.$2}',
+      );
+    }
+
+    final excluded = {...libraryIds, ...hiddenIds, source.id};
+    final candidates = <String, ContentItem>{};
+    final matched = <String, Set<String>>{};
+    for (final (items, _) in outcomes) {
+      for (final item in items) {
+        if (item.type != request.targetType || excluded.contains(item.id)) {
+          continue;
+        }
+        final shared = _genresOf(item).intersection(genreLabels.toSet());
+        if (shared.isEmpty) continue;
+        candidates.putIfAbsent(item.id, () => item);
+        (matched[item.id] ??= <String>{}).addAll(shared);
+      }
+    }
+    if (candidates.isEmpty) {
+      return DiscoveryResult(
+        request: request,
+        status: DiscoveryStatus.noMatch,
+        sourceGenres: genreLabels,
+      );
+    }
+
+    final matches = [
+      for (final item in candidates.values)
+        DiscoveryMatch(
+          item: item,
+          // Kaynaktaki sırayla.
+          matchedGenres: [
+            for (final label in genreLabels)
+              if (matched[item.id]!.contains(label)) label,
+          ],
+          score:
+              genreWeight * matched[item.id]!.length / genreLabels.length +
+              ratingWeight * (item.rating.clamp(0.0, 10.0) / 10),
+        ),
+    ]..sort(_compareMatches);
+
+    return DiscoveryResult(
+      request: request,
+      status: DiscoveryStatus.success,
+      matches: matches.take(discoveryLimit).toList(),
+      sourceGenres: genreLabels,
+    );
+  }
+
+  static int _compareMatches(DiscoveryMatch a, DiscoveryMatch b) {
+    var c = b.score.compareTo(a.score);
+    if (c != 0) return c;
+    c = b.matchedGenres.length.compareTo(a.matchedGenres.length);
+    if (c != 0) return c;
+    c = b.item.rating.compareTo(a.item.rating);
+    if (c != 0) return c;
+    c = GenreMap.normalize(a.item.title)
+        .compareTo(GenreMap.normalize(b.item.title));
+    return c != 0 ? c : a.item.id.compareTo(b.item.id);
   }
 }
