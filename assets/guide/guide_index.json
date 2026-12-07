@@ -1,0 +1,71 @@
+{
+  "version": 1,
+  "source": "tool/guide_sample.md",
+  "sections": [
+    {
+      "id": "b1-3",
+      "number": "1.3",
+      "title": "Sevdiğin türleri seçmek",
+      "chapter": "Başlarken",
+      "page": 0,
+      "text": "Hesabını açtıktan hemen sonra Hangi türleri seversin? ekranı gelir. Listeden en az 3 tür seç ve Devam'a dokun.\n\nSeçtiğin türler hesabına kaydedilir ve Keşfet'teki Bu haftanın önerisi kartı bu türlerden başlar. Kütüphanene içerik ekleyip puan verdikçe öneriler bunlara göre de değişir.\n\nŞimdi seçmek istemiyorsan sağ üstteki Atla'ya dokunabilirsin.",
+      "questions": [
+        "Sevdiğim türleri nasıl seçerim?",
+        "Tür seçimini atlayabilir miyim?",
+        "Öneriler neye göre geliyor?"
+      ]
+    },
+    {
+      "id": "b2-3",
+      "number": "2.3",
+      "title": "Barkodla kitap bulmak",
+      "chapter": "Keşfet ve arama",
+      "page": 0,
+      "text": "Ara ekranında arama kutusunun sağındaki barkod simgesine dokun. İlk seferde uygulama kamera izni ister; izin verince kamera açılır.\n\nKitabın arka kapağındaki ISBN barkodunu çerçeveye getir. Kitap bulununca Detay ekranı açılır ve kitabı kütüphanene ekleyebilirsin.\n\nKamera izni vermediysen telefonda Ayarlar › Uygulamalar › ARŞİV › İzinler bölümünden açabilirsin.",
+      "questions": [
+        "Barkodla kitap nasıl bulunur?",
+        "Kitabın barkodunu okutabilir miyim?",
+        "Kamera izni neden isteniyor?"
+      ]
+    },
+    {
+      "id": "b4-1",
+      "number": "4.1",
+      "title": "Koleksiyon oluşturmak",
+      "chapter": "Koleksiyonlar",
+      "page": 0,
+      "text": "Kütüphanem ekranında Koleksiyonlar sekmesine geç ve Yeni koleksiyon'a dokun. Koleksiyona bir ad ver (örneğin \"Yaz tatili\") ve Oluştur'a dokun.\n\nAd 1 ile 40 karakter arasında olmalı. Koleksiyonlarını yalnızca sen görürsün.",
+      "questions": [
+        "Koleksiyon nasıl oluşturulur?",
+        "Yeni liste nasıl açarım?",
+        "Koleksiyon adı ne kadar uzun olabilir?"
+      ]
+    },
+    {
+      "id": "b4-2",
+      "number": "4.2",
+      "title": "Koleksiyona içerik eklemek",
+      "chapter": "Koleksiyonlar",
+      "page": 0,
+      "text": "Bir içeriğin Detay ekranında Koleksiyona ekle'ye dokun. Açılan listede istediğin koleksiyonları işaretle; işareti kaldırınca içerik o koleksiyondan çıkar.\n\nKoleksiyona eklediğin içerik kütüphanende yoksa İzlenecek olarak kütüphanene de eklenir. Bir koleksiyonda en fazla 200 içerik olabilir.",
+      "questions": [
+        "Koleksiyona film nasıl eklenir?",
+        "Bir kitabı listeme nasıl eklerim?",
+        "Bir koleksiyona kaç içerik eklenebilir?"
+      ]
+    },
+    {
+      "id": "b4-3",
+      "number": "4.3",
+      "title": "Koleksiyon nasıl silinir",
+      "chapter": "Koleksiyonlar",
+      "page": 0,
+      "text": "Kütüphanem › Koleksiyonlar sekmesinde silmek istediğin koleksiyonu aç. Sağ üstteki menüden Koleksiyonu sil'i seç ve Sil ile onayla.\n\nYalnızca koleksiyon silinir; içindeki film, kitap ve oyunlar kütüphanende kalır.",
+      "questions": [
+        "Koleksiyon nasıl silinir?",
+        "Listemi nasıl silerim?",
+        "Koleksiyonu silince içerikler de gider mi?"
+      ]
+    }
+  ]
+}
