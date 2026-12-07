@@ -7,11 +7,28 @@ import 'package:arsiv_app/models/content_type.dart';
 import 'package:arsiv_app/services/library_store.dart';
 import 'package:arsiv_app/services/stats_service.dart';
 import 'package:arsiv_app/widgets/section_card.dart';
+import 'package:arsiv_app/widgets/stats/watch_time_card.dart';
 
 /// 04 · İstatistik: kullanıcının kütüphanesinden hesaplanır.
 /// Hesapların hepsi [StatsService]'te; bu ekran yalnızca sonucu çizer.
-class StatsScreen extends StatelessWidget {
-  const StatsScreen({super.key});
+class StatsScreen extends StatefulWidget {
+  const StatsScreen({
+    super.key,
+    this.initialPeriod = StatsPeriod.all,
+    this.now,
+  });
+
+  final StatsPeriod initialPeriod;
+
+  /// Testlerde sabit bir tarih vermek için; boşsa `DateTime.now()` kullanılır.
+  final DateTime? now;
+
+  @override
+  State<StatsScreen> createState() => _StatsScreenState();
+}
+
+class _StatsScreenState extends State<StatsScreen> {
+  late StatsPeriod _period = widget.initialPeriod;
 
   static const _monthNames = [
     'Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz',
@@ -26,6 +43,16 @@ class StatsScreen extends StatelessWidget {
     AppColors.teal,
   ];
 
+  String _subtitle(int totalLibraryCount, LibraryStats stats) {
+    if (totalLibraryCount == 0) return 'Kütüphanen boş';
+    if (stats.isEmpty) return '${_period.label} · bu dönemde kayıt yok';
+    if (_period == StatsPeriod.all) {
+      final year = (widget.now ?? DateTime.now()).year;
+      return '$year · kütüphanendeki ${stats.entries.length} içerik';
+    }
+    return '${_period.label} · ${stats.entries.length} içerik';
+  }
+
   @override
   Widget build(BuildContext context) {
     final store = LibraryStore.instance;
@@ -35,7 +62,11 @@ class StatsScreen extends StatelessWidget {
         listenable: store,
         builder: (context, _) {
           final entries = store.entries;
-          final stats = StatsService.compute(entries);
+          final stats = StatsService.compute(
+            entries,
+            period: _period,
+            now: widget.now,
+          );
           return ListView(
             padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
             children: [
@@ -44,11 +75,40 @@ class StatsScreen extends StatelessWidget {
                 style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800),
               ),
               Text(
-                entries.isEmpty
-                    ? 'Kütüphanen boş'
-                    : '${DateTime.now().year} · kütüphanendeki ${entries.length} içerik',
+                _subtitle(entries.length, stats),
+                key: const Key('stats-subtitle'),
                 style: const TextStyle(
                     color: AppColors.textSecondary, fontSize: 12),
+              ),
+              const SizedBox(height: 14),
+              // Hafta 6 · Ali Kağan: "Bu ay / Bu yıl / Tümü" dönem seçici.
+              SizedBox(
+                width: double.infinity,
+                child: SegmentedButton<StatsPeriod>(
+                  key: const Key('stats-period-selector'),
+                  showSelectedIcon: false,
+                  segments: [
+                    for (final period in StatsPeriod.values)
+                      ButtonSegment<StatsPeriod>(
+                        value: period,
+                        label: Text(period.label),
+                      ),
+                  ],
+                  selected: {_period},
+                  onSelectionChanged: (selection) =>
+                      setState(() => _period = selection.first),
+                  style: SegmentedButton.styleFrom(
+                    selectedBackgroundColor: AppColors.red,
+                    selectedForegroundColor: Colors.white,
+                    foregroundColor: Colors.white,
+                    side: const BorderSide(color: AppColors.divider),
+                    textStyle: const TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                    ),
+                    visualDensity: VisualDensity.compact,
+                  ),
+                ),
               ),
               const SizedBox(height: 16),
               Row(
@@ -79,6 +139,22 @@ class StatsScreen extends StatelessWidget {
                   ),
                 )
               else ...[
+                if (stats.isEmpty) ...[
+                  SectionCard(
+                    title: 'Bu dönemde veri yok',
+                    child: Text(
+                      '${_period.label} döneminde tamamlanan ya da eklenen '
+                      'içerik bulunmuyor. Diğer dönemleri seçerek geçmiş '
+                      'kayıtlarını görebilirsin.',
+                      key: const Key('stats-period-empty'),
+                      style: const TextStyle(
+                        color: AppColors.textSecondary,
+                        height: 1.5,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                ],
                 SectionCard(
                   title: 'Aylık tamamlanan',
                   child: _monthlyChart(stats),
@@ -87,6 +163,12 @@ class StatsScreen extends StatelessWidget {
                 SectionCard(
                   title: 'Favori türler',
                   child: _genreChart(stats),
+                ),
+                // Hafta 6 · Ali Kağan: film ve dizi izleme süresi kartı.
+                const SizedBox(height: 12),
+                SectionCard(
+                  title: 'İzleme süresi',
+                  child: WatchTimeCard(entries: stats.entries),
                 ),
               ],
             ],
@@ -99,9 +181,14 @@ class StatsScreen extends StatelessWidget {
   /// Aylara göre tamamlanan içerik sayısı (dönem "Tümü": son 6 ay).
   Widget _monthlyChart(LibraryStats stats) {
     if (stats.monthlyIsEmpty) {
-      return const Text(
-        'Henüz tamamlanan içerik yok. Detay ekranında durumu "Bitti" yap.',
-        style: TextStyle(color: AppColors.textSecondary, height: 1.5),
+      final text = _period == StatsPeriod.all
+          ? 'Henüz tamamlanan içerik yok. Detay ekranında durumu "Bitti" yap.'
+          : '${_period.label} döneminde tamamlanan içerik yok. Detay '
+              'ekranında durumu "Bitti" yap.';
+      return Text(
+        text,
+        key: const Key('monthly-chart-empty'),
+        style: const TextStyle(color: AppColors.textSecondary, height: 1.5),
       );
     }
     return SizedBox(
@@ -116,8 +203,13 @@ class StatsScreen extends StatelessWidget {
   /// Kütüphanedeki içeriklerin türlerine göre dağılımı (ilk 4 + Diğer).
   Widget _genreChart(LibraryStats stats) {
     if (stats.genres.isEmpty) {
-      return const Text('Tür bilgisi yok.',
-          style: TextStyle(color: AppColors.textSecondary));
+      return Text(
+        _period == StatsPeriod.all
+            ? 'Tür bilgisi yok.'
+            : '${_period.label} döneminde tür bilgisi yok.',
+        key: const Key('genre-chart-empty'),
+        style: const TextStyle(color: AppColors.textSecondary),
+      );
     }
     final top = stats.topGenres(4);
     final total = top.fold<int>(0, (s, g) => s + g.count);
@@ -228,13 +320,14 @@ class _BarChart extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final maxValue = math.max(1, values.reduce(math.max));
+    final hPad = values.length > 6 ? 2.0 : 6.0;
     return Row(
       crossAxisAlignment: CrossAxisAlignment.end,
       children: [
         for (var i = 0; i < values.length; i++)
           Expanded(
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 6),
+              padding: EdgeInsets.symmetric(horizontal: hPad),
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.end,
                 children: [
@@ -263,10 +356,14 @@ class _BarChart extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 6),
-                  Text(
-                    labels[i],
-                    style: const TextStyle(
-                        fontSize: 10, color: AppColors.textSecondary),
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      labels[i],
+                      maxLines: 1,
+                      style: const TextStyle(
+                          fontSize: 10, color: AppColors.textSecondary),
+                    ),
                   ),
                 ],
               ),
