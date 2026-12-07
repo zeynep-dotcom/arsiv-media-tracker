@@ -36,5 +36,35 @@ void main() {
       final sorted = [...scores]..sort((a, b) => b.compareTo(a));
       expect(scores, sorted);
     });
+    
+    test('soru kelimeleri atılır, ekler kırpılır', () {
+      expect(GuideSearchService.tokenize('Koleksiyon nasıl silinir?'),
+          ['kolek', 'silin']);
+      expect(GuideSearchService.tokenize('KOLEKSİYONLARI'), ['kolek']);
+    });
+
+    test('farklı sorular doğru bölümü ilk sırada bulur', () async {
+      Future<String?> top(String q) async =>
+          (await service.search(q)).best?.id;
+      expect(await top('Barkod okutarak kitap bulabilir miyim?'), 'b2-3');
+      expect(await top('Sevdiğim türleri nasıl seçerim?'), 'b1-3');
+      expect(await top('Yeni koleksiyon oluşturmak istiyorum'), 'b4-1');
+      expect(await top('Listeme film eklemek'), 'b4-2');
+    });
+
+    test('kılavuzda olmayan konuda "kılavuzda yok" döner', () async {
+      expect((await service.search('Şifremi nasıl değiştiririm?')).found,
+          isFalse);
+    });
+
+    test('cevap 1 saniyenin çok altında gelir', () async {
+      await service.search('koleksiyon'); // indeks bir kez hazırlansın
+      final watch = Stopwatch()..start();
+      for (var i = 0; i < 100; i++) {
+        await service.search('Koleksiyon nasıl silinir?');
+      }
+      watch.stop();
+      expect(watch.elapsedMilliseconds / 100, lessThan(50));
+    });
   });
 }
