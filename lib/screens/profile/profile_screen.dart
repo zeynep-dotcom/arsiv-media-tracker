@@ -14,6 +14,7 @@ class ProfileScreen extends StatelessWidget {
     required this.isPremium,
     required this.onUpgrade,
     required this.onLogout,
+    this.onExportData,
   });
 
   final String name;
@@ -21,6 +22,10 @@ class ProfileScreen extends StatelessWidget {
   final bool isPremium;
   final VoidCallback onUpgrade;
   final VoidCallback onLogout;
+
+  /// "Verilerimi dışa aktar": dosyayı hazırlayıp paylaşım menüsünü açar.
+  /// Verilmezse düğme görünmez.
+  final Future<void> Function()? onExportData;
 
   @override
   Widget build(BuildContext context) {
@@ -69,6 +74,10 @@ class ProfileScreen extends StatelessWidget {
               ),
               child: const Text("Premium'a geç"),
             ),
+          if (onExportData case final export?) ...[
+            const SizedBox(height: 12),
+            _ExportDataButton(onExport: export),
+          ],
           const SizedBox(height: 12),
           OutlinedButton(
             onPressed: onLogout,
@@ -79,6 +88,53 @@ class ProfileScreen extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// Dosya hazırlanırken düğme kilitlenir; hata olursa uyarı çıkar.
+class _ExportDataButton extends StatefulWidget {
+  const _ExportDataButton({required this.onExport});
+
+  final Future<void> Function() onExport;
+
+  @override
+  State<_ExportDataButton> createState() => _ExportDataButtonState();
+}
+
+class _ExportDataButtonState extends State<_ExportDataButton> {
+  bool _busy = false;
+
+  Future<void> _export() async {
+    setState(() => _busy = true);
+    try {
+      await widget.onExport();
+    } catch (e) {
+      debugPrint('[Dışa aktar] $e');
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Verilerin dışa aktarılamadı. Tekrar dene.'),
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return OutlinedButton.icon(
+      onPressed: _busy ? null : _export,
+      style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+      icon: _busy
+          ? const SizedBox.square(
+              dimension: 18,
+              child: CircularProgressIndicator(strokeWidth: 2),
+            )
+          : const Icon(Icons.file_download_outlined),
+      label: const Text('Verilerimi dışa aktar'),
     );
   }
 }
