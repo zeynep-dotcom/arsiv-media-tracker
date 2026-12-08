@@ -1,0 +1,22 @@
+# ARŞİV e-posta sunucusu (Cloudflare Worker). Yayınlamak: npm run deploy
+#
+# Gizli bilgiler burada değil, Cloudflare'de durur (bir kez girilir):
+#   npx wrangler secret put SA_CLIENT_EMAIL
+#   npx wrangler secret put SA_PRIVATE_KEY
+#   npx wrangler secret put BREVO_API_KEY
+#   npx wrangler secret put SENDER_EMAIL
+name = "arsiv-eposta"
+main = "src/index.js"
+compatibility_date = "2025-09-01"
+
+# public/logo.png → https://<worker-adresi>/logo.png
+[assets]
+directory = "./public"
+
+[vars]
+FIREBASE_PROJECT_ID = "arsiv-app-9c310"
+
+# Sınırlar (IP, adres, günlük) burada tutulur.
+[[kv_namespaces]]
+binding = "LIMITS"
+id = "bb9312a415e14c7a94128abdae2b4acc"
