@@ -1,0 +1,76 @@
+{
+  "app": "ARŞİV",
+  "formatVersion": 1,
+  "exportedAt": "2026-12-08T14:30:00.000",
+  "account": {
+    "name": "Deneme Kullanıcı",
+    "email": "deneme@ornek.com",
+    "plan": "free",
+    "createdAt": "2026-10-01T12:00:00.000"
+  },
+  "preferences": {
+    "favoriteGenres": [
+      "Dram",
+      "Savaş"
+    ],
+    "dismissedIds": [
+      "tmdb_77"
+    ]
+  },
+  "library": [
+    {
+      "id": "tmdb_1",
+      "item": {
+        "id": "tmdb_1",
+        "type": "film",
+        "title": "Cephe Yolculuğu",
+        "year": 2024,
+        "rating": 8.1,
+        "genres": [
+          "Savaş",
+          "Dram"
+        ],
+        "description": "Örnek film",
+        "meta": "128 dk",
+        "imageUrl": "https://image.tmdb.org/t/p/w500/ornek.jpg",
+        "backdropUrl": null,
+        "creator": null,
+        "length": null
+      },
+      "status": "done",
+      "progress": 1.0,
+      "favorite": true,
+      "userRating": 9,
+      "addedAt": "2026-11-01T23:00:00.000",
+      "completedAt": "2026-11-03T01:00:00.000"
+    }
+  ],
+  "collections": [
+    {
+      "id": "c1",
+      "name": "Savaş klasikleri",
+      "itemIds": [
+        "tmdb_1"
+      ],
+      "createdAt": "2026-11-03T03:00:00.000",
+      "updatedAt": "2026-11-04T03:00:00.000"
+    }
+  ],
+  "notes": [
+    {
+      "id": "tmdb_1",
+      "itemId": "tmdb_1",
+      "text": "Son sahne çok etkiliydi.",
+      "hasSpoiler": true,
+      "updatedAt": "2026-11-05T03:00:00.000"
+    }
+  ],
+  "goals": [
+    {
+      "id": "2026",
+      "year": 2026,
+      "type": "book",
+      "target": 24
+    }
+  ]
+}

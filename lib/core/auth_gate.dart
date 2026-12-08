@@ -12,6 +12,8 @@ import 'package:arsiv_app/screens/profile/profile_screen.dart';
 import 'package:arsiv_app/screens/profile/payment_screen.dart';
 import 'package:arsiv_app/services/auth_service.dart';
 import 'package:arsiv_app/services/collection_store.dart';
+import 'package:arsiv_app/services/data_export_service.dart';
+import 'package:arsiv_app/services/dismissed_store.dart';
 import 'package:arsiv_app/services/library_store.dart';
 import 'package:arsiv_app/services/user_preferences.dart';
 
@@ -71,12 +73,17 @@ class _AuthGateState extends State<AuthGate> {
     }
   }
 
+  /// Tür tercihleri ve gizlenen öneriler users/{uid} belgesinde durur;
+  /// çıkışta ikisi de boşaltılır, bir hesabınki diğerinde görünmez.
   void _syncPreferences(User? user) {
     final preferences = UserPreferences.instance;
+    final dismissed = DismissedStore.instance;
     if (user == null) {
       preferences.stop();
+      dismissed.stop();
     } else {
       preferences.start(_auth.userDoc(user.uid));
+      dismissed.start(_auth.userDoc(user.uid));
     }
   }
 
@@ -151,6 +158,8 @@ void openProfile(BuildContext context, {AuthService? service}) {
           onUpgrade: () => Navigator.of(routeContext).push(
             MaterialPageRoute<void>(builder: (_) => const PaymentScreen()),
           ),
+          onExportData: () =>
+              DataExportService().exportAndShare(auth.userDoc(user.uid)),
           onLogout: () async {
             await auth.logout();
             if (routeContext.mounted) {
