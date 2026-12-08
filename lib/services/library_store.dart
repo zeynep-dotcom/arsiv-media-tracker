@@ -19,6 +19,21 @@ enum LibrarySort {
   final String label;
 }
 
+/// Kütüphanenin Firestore'dan yüklenme durumu.
+enum LibraryLoadState {
+  /// Oturum yok; dinlenen bir kütüphane yok.
+  idle,
+
+  /// Oturum açıldı, ilk liste henüz gelmedi.
+  loading,
+
+  /// Liste geldi (boş da olabilir).
+  ready,
+
+  /// Liste okunamadı; [LibraryStore.retry] ile yeniden denenir.
+  error,
+}
+
 /// Kullanıcının kütüphanesi. Oturum açılınca (AuthGate [start] çağırır)
 /// users/{uid}/library koleksiyonunu dinler; her değişiklik önce bellekte
 /// yapılır, sonra Firestore'a yazılır. Oturum yokken yalnızca bellekte tutar.
@@ -28,11 +43,22 @@ class LibraryStore extends ChangeNotifier {
 
   static final LibraryStore instance = LibraryStore._();
 
+  /// Önbellekten boş liste gelirse sunucu cevabı en çok bu kadar beklenir;
+  /// internet yoksa kullanıcı sonsuza dek "yükleniyor" görmesin.
+  static const serverWait = Duration(seconds: 5);
+
   final Map<String, LibraryEntry> _entries = {};
 
   String? _uid;
   CollectionReference<Map<String, dynamic>>? _collection;
   StreamSubscription<QuerySnapshot<Map<String, dynamic>>>? _subscription;
+  LibraryLoadState _loadState = LibraryLoadState.idle;
+  Timer? _serverWaitTimer;
+
+  /// Listenin ait olduğu hesap; oturum yoksa null.
+  String? get uid => _uid;
+
+  LibraryLoadState get loadState => _loadState;
 
   /// [uid] kullanıcısının kütüphanesini [collection]'dan yükler ve dinler.
   /// İlk liste geldiğinde tamamlanır. Aynı kullanıcı için tekrar çağrılırsa
@@ -45,18 +71,73 @@ class LibraryStore extends ChangeNotifier {
     stop();
     _uid = uid;
     _collection = collection;
+    return _listen(uid, collection);
+  }
+
+  /// Okuma hata verdiyse aynı hesabın kütüphanesini yeniden dinler.
+  Future<void> retry() {
+    final uid = _uid;
+    final collection = _collection;
+    if (uid == null ||
+        collection == null ||
+        _loadState != LibraryLoadState.error) {
+      return Future.value();
+    }
+    return _listen(uid, collection);
+  }
+
+  Future<void> _listen(
+    String uid,
+    CollectionReference<Map<String, dynamic>> collection,
+  ) {
+    _subscription?.cancel();
+    _serverWaitTimer?.cancel();
+    _serverWaitTimer = null;
+    _loadState = LibraryLoadState.loading;
+    notifyListeners();
 
     final firstLoad = Completer<void>();
-    _subscription = collection.snapshots().listen(
+    void markReady() {
+      _serverWaitTimer?.cancel();
+      _serverWaitTimer = null;
+      _loadState = LibraryLoadState.ready;
+      if (!firstLoad.isCompleted) firstLoad.complete();
+    }
+
+    // Metadata değişiklikleri de dinlenir: boş kütüphanede önbellekten
+    // sunucuya geçiş ancak böyle haber verilir.
+    _subscription = collection.snapshots(includeMetadataChanges: true).listen(
       (snapshot) {
+        // Hesap değiştiyse eski hesabın geç gelen okuması yeni hesaba
+        // karışmasın.
+        if (_uid != uid) return;
         _entries
           ..clear()
           ..addEntries(snapshot.docs.map(_fromDoc).nonNulls);
+        // Önbellekten gelen ilk boş liste "kütüphanen boş" demek değildir;
+        // sunucunun cevabını bekle.
+        final cachedEmpty =
+            _loadState == LibraryLoadState.loading &&
+            snapshot.metadata.isFromCache &&
+            snapshot.docs.isEmpty;
+        if (cachedEmpty) {
+          _serverWaitTimer ??= Timer(serverWait, () {
+            if (_uid != uid || _loadState != LibraryLoadState.loading) return;
+            markReady();
+            notifyListeners();
+          });
+        } else {
+          markReady();
+        }
         notifyListeners();
-        if (!firstLoad.isCompleted) firstLoad.complete();
       },
       onError: (Object e) {
+        if (_uid != uid) return;
         debugPrint('[Kütüphane] users/$uid/library okunamadı · $e');
+        _serverWaitTimer?.cancel();
+        _serverWaitTimer = null;
+        _loadState = LibraryLoadState.error;
+        notifyListeners();
         if (!firstLoad.isCompleted) firstLoad.complete();
       },
     );
@@ -67,8 +148,11 @@ class LibraryStore extends ChangeNotifier {
   void stop() {
     _subscription?.cancel();
     _subscription = null;
+    _serverWaitTimer?.cancel();
+    _serverWaitTimer = null;
     _collection = null;
     _uid = null;
+    _loadState = LibraryLoadState.idle;
     _entries.clear();
     notifyListeners();
   }
