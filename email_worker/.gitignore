@@ -1,0 +1,7 @@
+node_modules/
+.wrangler/
+.dev.vars
+# Servis hesabı anahtarı asla Git'e girmez.
+*.json.key
+servis-hesabi*.json
+*-firebase-adminsdk-*.json

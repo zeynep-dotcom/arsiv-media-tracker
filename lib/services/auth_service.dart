@@ -1,6 +1,11 @@
+import 'dart:convert';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
+import 'package:http/http.dart' as http;
+
+import 'package:arsiv_app/core/config/env.dart';
 
 /// Giriş/kayıt sırasında ekranda gösterilecek Türkçe hata.
 class AuthException implements Exception {
@@ -19,15 +24,25 @@ class AuthException implements Exception {
 /// Ekranlar Firebase'i doğrudan değil, bu sınıfı kullanır.
 /// Testlerde [auth] ve [firestore] sahteleriyle değiştirilebilir.
 class AuthService {
-  AuthService({FirebaseAuth? auth, FirebaseFirestore? firestore})
-      : _auth = auth ?? FirebaseAuth.instance,
-        _firestore = firestore ?? FirebaseFirestore.instance;
+  AuthService({
+    FirebaseAuth? auth,
+    FirebaseFirestore? firestore,
+    http.Client? httpClient,
+    this.resetMailUri,
+  })  : _auth = auth ?? FirebaseAuth.instance,
+        _firestore = firestore ?? FirebaseFirestore.instance,
+        _http = httpClient ?? http.Client();
 
   /// Uygulamanın kullandığı tek örnek; ilk erişimde oluşturulur.
-  static AuthService instance = AuthService();
+  static AuthService instance = AuthService(resetMailUri: Env.resetMailUri);
 
   final FirebaseAuth _auth;
   final FirebaseFirestore _firestore;
+  final http.Client _http;
+
+  /// Logolu şifre sıfırlama e-postasını gönderen sunucu (email_worker/).
+  /// null ise Firebase'in kendi e-postası kullanılır.
+  final Uri? resetMailUri;
 
   /// Oturum açılınca kullanıcı, kapanınca null gelir (AuthGate dinler).
   Stream<User?> get authStateChanges => _auth.authStateChanges();
@@ -79,11 +94,58 @@ class AuthService {
 
   Future<void> logout() => _auth.signOut();
 
+  /// Şifre sıfırlama e-postası gönderir. Önce ARŞİV'in logolu e-postası
+  /// ([resetMailUri]) denenir; sunucuya ulaşılamazsa ya da sunucu
+  /// gönderemezse Firebase'in kendi (Türkçe, logosuz) e-postası gider.
   Future<void> sendPasswordReset(String email) async {
+    final trimmed = email.trim();
+    final uri = resetMailUri;
+    if (uri != null && await _sendBrandedReset(uri, trimmed)) return;
     try {
-      await _auth.sendPasswordResetEmail(email: email.trim());
+      await _auth.sendPasswordResetEmail(email: trimmed);
     } on FirebaseAuthException catch (e) {
       throw _toAuthException(e);
+    }
+  }
+
+  /// true → sunucu gönderdi. false → Firebase'e dönülmeli.
+  /// Kullanıcının düzeltebileceği hatalarda Türkçe [AuthException] atar.
+  Future<bool> _sendBrandedReset(Uri uri, String email) async {
+    final http.Response res;
+    try {
+      res = await _http
+          .post(
+            uri,
+            headers: {'Content-Type': 'application/json'},
+            body: jsonEncode({'email': email}),
+          )
+          .timeout(const Duration(seconds: 10));
+    } catch (e) {
+      debugPrint('[Auth] e-posta sunucusuna ulaşılamadı · $e');
+      return false;
+    }
+    if (res.statusCode == 200) return true;
+
+    final code = switch (res.statusCode) {
+      400 => _serverError(res.body),
+      429 => 'too-many-requests',
+      _ => null,
+    };
+    if (code == 'invalid-email' ||
+        code == 'missing-email' ||
+        code == 'too-many-requests') {
+      throw AuthException(messageFor(code!), code: code);
+    }
+    debugPrint('[Auth] e-posta sunucusu ${res.statusCode} · Firebase deneniyor');
+    return false;
+  }
+
+  static String? _serverError(String body) {
+    try {
+      final data = jsonDecode(body);
+      return data is Map ? data['error'] as String? : null;
+    } catch (_) {
+      return null;
     }
   }
 

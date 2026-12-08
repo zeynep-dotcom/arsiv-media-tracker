@@ -1,0 +1,13 @@
+{
+  "name": "arsiv-eposta",
+  "private": true,
+  "type": "module",
+  "description": "ARŞİV şifre sıfırlama e-postası (Cloudflare Worker + Brevo)",
+  "scripts": {
+    "test": "node --test",
+    "deploy": "wrangler deploy"
+  },
+  "devDependencies": {
+    "wrangler": "^4.0.0"
+  }
+}
